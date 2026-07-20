@@ -7,3 +7,4 @@
 | 2026-07-20 20:57:24 | 000 | etapa-ldd | opus | claude | 0.0 | ❌ fallo | [error] comando no encontrado: claude — instalá el CLI o ajustá runners.claude.cmd en pipeline/config.json |
 | 2026-07-20 21:30:18 | 000 | etapa-ldd | opus | claude | 609.5 | ✅ éxito | He escrito el LDD completo en `LDD.md` (raíz del proyecto), cerrado en una sola pasada y respetando `ARQUITECTURA.md`. Resumen de lo entregado:  **Dec |
 | 2026-07-20 21:58:28 | 000 | etapa-prompts | opus | claude | 1690.2 | ✅ éxito | Completo. Escribí toda la respuesta en `prompts-raw.md` (1502 líneas).  **Qué contiene el archivo:**  1. **Resumen de arquitectura técnica** aplicada |
+| 2026-07-20 22:03:38 | 001 | 001-setup-versiones-fijadas-git-y-claude | opus | claude | 308.7 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=9 |
