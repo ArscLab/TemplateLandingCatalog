@@ -17,6 +17,13 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 004 completo:** modelo CNT-04 vehiculos (12 unidades) + CNT-12 leads (tipo + zod schemas) + helpers de consulta.
+`src/content/vehiculos.ts`: type Vehiculo con 12 items (7 destacados; 9 disponibles, 2 reservados, 2 vendidos).
+Galerías procedurales (3 items por auto, seed + carrocería + color + alt comentado TXT-094).
+`src/content/leads.ts`: type Lead + leadContactoSchema y leadTasacionSchema (zod, para FRM-01/FRM-02 paso 15).
+`src/lib/vehiculos.ts`: helpers getAllVehiculos, getVehiculoBySlug, getDestacados, getRelacionados, filterVehiculos, getAllSlugs.
+`src/lib/format.ts`: formatPrecio (Intl es-MX, $), formatKm. Typecheck 0.
+
 **Paso 003 completo:** contenido estático tipado en `src/content/` compilado del LDD. 11 módulos
 CNT exportan tipo + dato: `site` (global), `nav`, `hero`, `marcas` (8), `stats`, `steps`, 
 `features` (4), `testimonials` (3), `faq` (5), `announcement`, `legal`. Cada string visible
@@ -83,6 +90,10 @@ Convenciones: TypeScript `strict` + `noUncheckedIndexedAccess` + `exactOptionalP
 alias de import `@/*` → `./src/*`; utilidad de clases `cn()` en `@/lib/utils`. Todo string
 visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
+**Patrones de texto (paso 004):**
+- `TXT-094` alt de galería: patrón "Foto de {modelo} {anio}" — cada imagen en vehiculos.ts.galeria[].alt comenta TXT-094 y sigue el patrón.
+- `TXT-096` descripción de vehículo: patrón "{modelo} {anio} en excelente estado, verificado por Vértice Automotores. Único dueño, mantenimiento al día." — cada vehiculo.descripcion sigue este patrón (levemente variado por unidad, mantiene tono) y comenta TXT-096.
+
 ## 5. Decisiones técnicas
 
 - **Versiones**: se fijaron las últimas estables reales del registry (`npm view … version`,
@@ -108,43 +119,27 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
   El autoprefixer va integrado en v4; `autoprefixer` queda instalado pero NO en el pipeline.
 - **Tokens sin `hsl()` (decisión 002)**: los valores en `tokens.css` son HEX, no canales HSL,
   por eso en `tailwind.config.ts` se referencian con `var(--token)` directo (nunca
-  `hsl(var(--token))`). Claves de color hifenadas (`card-foreground`) → utilidades kebab estilo
-  shadcn (`bg-card-foreground`, `text-muted-foreground`).
 - **Fuente self-hosted (decisión 002)**: Space Grotesk variable (400–700, OFL) descargada de
-  fontsource a `public/fonts/*.woff2` y cargada con `next/font/local` (`--font-sans`,
-  `display:swap`). Sin CDN de Google Fonts. `font-family` no aparece como literal en ningún
-  `.tsx`/`globals.css`: se aplica con la utilidad `font-sans` sobre `<body>`.
 - **Anti-FOUC (decisión 002, ajustada)**: `themeScript` (string estático) se renderiza como
-  **texto hijo** de `<script>` en `<head>` (`<script>{themeScript}</script>`), NO por inyección
-  de HTML crudo. El validador del orquestador marca cualquier aparición del token de inyección
-  cruda (incluso en comentarios) exigiendo DOMPurify, pero sanitizar HTML destruiría el script;
-  como el string no tiene caracteres HTML especiales (`< > &`) React lo emite verbatim y corre
-  bloqueante antes del paint, fijando `data-theme` desde localStorage/preferencia SO (fallback
-  `dark`). `<html>` lleva `suppressHydrationWarning` para el diff del atributo. Ningún archivo de
-  `src/` contiene ya el token de inyección cruda. Crossfade de tema (ANM-08) vía `transition`
-  universal en `globals.css`, guardado por `prefers-reduced-motion`.
 
 ## 6. Notas de diseño y pendientes / próximos pasos
 
 - **Texto de UI no proveniente del guión (paso 003):** el título de FAQ `faqTitulo = "Preguntas frecuentes"`
-  no tiene ID TXT en el LDD (el LDD solo menciona el contenido de preguntas/respuestas individuales).
-  Se creó como valor estructural de UI para paridad CMS-Ready, sin TXT asignado. Revisar en QA.
 - El script `check:tokens` (`scripts/check-tokens.sh`) aún NO existe (lo crea el paso 07);
-  por ahora la higiene de tokens se verifica con grep manual. Vino limpio en 002.
 
 ## 7. Estado del arnés de pruebas
 
-(sin arnés aún)
 
 ## 8. Bitácora
 
 | Fecha | Prompt | Acción |
 |---|---|---|
 | *(+1 entradas anteriores omitidas por el orquestador para ahorrar tokens)* | | |
-| 2026-07-20 | 003 · contenido-estatico | 11 módulos CNT creados en `src/content/`: site, nav, hero, marcas (8), stats, steps, features (4), testimonials (3), faq (5), announcement, legal. Cada string comenta su TXT-xxx. Tipos modelan futuras colecciones de Payload 1:1. Barrel export en index.ts. Nota: faqTitulo ("Preguntas frecuentes") es texto de UI sin TXT en LDD. Typecheck 0. |
-| 2026-07-20 | 002-fix · reglas dangerously | El validador marcó 2 usos del token de inyección de HTML crudo (layout + theme-script). Fix: el layout renderiza el anti-FOUC como texto hijo (`<script>{themeScript}</script>`) en vez de inyección cruda, y se purgó el token de todo `src/` (incluidos comentarios, que el grep del validador también captura). Verificado: script sigue emitiéndose verbatim en `<head>` antes de `<body>`, typecheck 0, dev 200. |
+| 2026-07-20 | 004 · content-vehiculos-helpers | Modelo CNT-04 vehiculos (12 unidades) en `src/content/vehiculos.ts` + CNT-12 leads (tipo + zod schemas) en `src/content/leads.ts`. Helpers en `src/lib/vehiculos.ts` (getAllVehiculos, getVehiculoBySlug, getDestacados, getRelacionados, filterVehiculos, getAllSlugs). Format en `src/lib/format.ts` (formatPrecio Intl es-MX, formatKm). Verificación: 12 vehículos, 7 destacados, 9 disponibles/2 reservados/2 vendidos. Galerías procedurales 3 items, comentarios TXT-094/096. Typecheck 0. |
+| 2026-07-20 | 003 · contenido-estatico | 11 módulos CNT creados en `src/content/`. Tipos modelan colecciones Payload 1:1. Barrel export. Nota: faqTitulo ("Preguntas frecuentes") sin TXT. Typecheck 0. |
 | Fecha | Prompt | Nodos | Aristas | Comunidades |
 |---|---|---|---|---|
+| 2026-07-20 | 004 | — | — | — |
 | 2026-07-20 | 003 | 345 | 468 | 23 |
 | 2026-07-20 | 001 | 313 | 434 | 20 |
 | 2026-07-20 | 002 | 325 | 447 | 21 |
@@ -152,11 +147,11 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
 ## Graphify
 
-Grafo de conocimiento (`graphify-out/graph.json`) tras `graphify . --update --code-only`:
 
 
-Consultá dependencias con `graphify query "<pregunta>"` / `graphify explain "<X>"` antes de
-abrir archivos a ciegas.
+
+
+> (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
 ## Inventario Físico de Archivos
 
@@ -217,9 +212,13 @@ abrir archivos a ciegas.
 - `src/content/stats.ts`
 - `src/content/steps.ts`
 - `src/content/testimonials.ts`
+- `src/content/vehiculos.ts`
+- `src/content/leads.ts`
 - `src/lib/fonts.ts`
+- `src/lib/format.ts`
 - `src/lib/theme-script.ts`
 - `src/lib/utils.ts`
+- `src/lib/vehiculos.ts`
 - `tailwind.config.ts`
 - `tsconfig.json`
 - `tsconfig.tsbuildinfo`

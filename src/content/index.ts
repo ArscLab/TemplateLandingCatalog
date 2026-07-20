@@ -9,3 +9,5 @@ export * from "./testimonials";
 export * from "./faq";
 export * from "./announcement";
 export * from "./legal";
+export * from "./vehiculos";
+export * from "./leads";
