@@ -17,8 +17,16 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
-Paso 001 completo: proyecto instalable y ejecutable. Sin UI todavía (placeholder en
-`src/app/(frontend)/page.tsx` + `layout.tsx` raíz). `npm run dev` responde 200 en `/`;
+Paso 002 completo: **fundación visual** lista. Sistema de theming dual (dark/light) por
+`data-theme` en `<html>`, 22 tokens semánticos 1:1 del LDD en `tokens.css`, Tailwind v4
+mapeando `var(--token)` a utilidades semánticas, fuente Space Grotesk variable self-hosted
+(`next/font/local`, OFL) expuesta como `--font-sans`, y script anti-FOUC bloqueante en
+`<head>`. Página temporal en `/` con swatches de los 22 tokens + los 9 tamaños tipográficos
+y un toggle de tema (se reemplaza en el paso 08). Verificado: `.bg-primary → var(--primary)`,
+`.text-display` 3.5rem/1.05/700, `@font-face` self-hosted, script antes de `<body>`.
+`design-system/catalogoauto/MASTER.md` generado por `ui-ux-pro-max`.
+
+Paso 001: proyecto instalable y ejecutable. `npm run dev` responde 200 en `/`;
 `npm run typecheck` en 0 errores.
 
 **Dependencias fijadas EXACTAS (sin `^`/`~`):**
@@ -38,6 +46,7 @@ Paso 001 completo: proyecto instalable y ejecutable. Sin UI todavía (placeholde
 | @types/react-dom | 19.2.3 | devDep |
 | @types/node | 26.1.1 | devDep |
 | tailwindcss | 4.3.3 | devDep |
+| @tailwindcss/postcss | 4.3.3 | devDep (añadido en 002) |
 | postcss | 8.5.20 | devDep |
 | autoprefixer | 10.5.4 | devDep |
 | eslint | 10.7.0 | devDep |
@@ -84,10 +93,32 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
   `src/app/(frontend)/layout.tsx` para que todo el sitio público comparta un único root
   layout dentro del route group, dejando `(payload)` aislado para la Fase 2.
 - SKILLS FALTANTES: ninguna (este paso es de infraestructura, no declara skills de UI).
+- **Tailwind v4 (decisión 002)**: `tailwindcss@4` separó el plugin de PostCSS en
+  `@tailwindcss/postcss` (paquete aparte, obligatorio para procesar CSS con Next). Se instaló
+  fijado `@tailwindcss/postcss@4.3.3` + `postcss.config.mjs`. En v4 no existen las directivas
+  `@tailwind base/components/utilities`: `globals.css` usa `@import "tailwindcss"`. El mapeo
+  semántico se mantuvo en `tailwind.config.ts` (theme.extend) y se carga vía la at-rule
+  `@config "../../../tailwind.config.ts"` (modo compat v3 dentro de v4). Verificado: genera
+  `.bg-primary{background-color:var(--primary)}`, escala tipográfica y `text-h1-fluid` (clamp).
+  El autoprefixer va integrado en v4; `autoprefixer` queda instalado pero NO en el pipeline.
+- **Tokens sin `hsl()` (decisión 002)**: los valores en `tokens.css` son HEX, no canales HSL,
+  por eso en `tailwind.config.ts` se referencian con `var(--token)` directo (nunca
+  `hsl(var(--token))`). Claves de color hifenadas (`card-foreground`) → utilidades kebab estilo
+  shadcn (`bg-card-foreground`, `text-muted-foreground`).
+- **Fuente self-hosted (decisión 002)**: Space Grotesk variable (400–700, OFL) descargada de
+  fontsource a `public/fonts/*.woff2` y cargada con `next/font/local` (`--font-sans`,
+  `display:swap`). Sin CDN de Google Fonts. `font-family` no aparece como literal en ningún
+  `.tsx`/`globals.css`: se aplica con la utilidad `font-sans` sobre `<body>`.
+- **Anti-FOUC (decisión 002)**: `themeScript` (string estático) inyectado con
+  `dangerouslySetInnerHTML` como primer hijo de `<head>` → corre bloqueante antes del paint y
+  fija `data-theme` desde localStorage/preferencia SO (fallback `dark`). `<html>` lleva
+  `suppressHydrationWarning` para el diff del atributo. Crossfade de tema (ANM-08) vía
+  `transition` universal en `globals.css`, guardado por `prefers-reduced-motion`.
 
 ## 6. Pendientes / próximos pasos
 
-(vacío)
+- El script `check:tokens` (`scripts/check-tokens.sh`) aún NO existe (lo crea el paso 07);
+  por ahora la higiene de tokens se verifica con grep manual. Vino limpio en 002.
 
 ## 7. Estado del arnés de pruebas
 
@@ -98,6 +129,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 | Fecha | Prompt | Acción |
 |---|---|---|
 | 2026-07-20 | 001 · setup-versiones-scripts | package.json con 22 deps fijadas exactas + 12 scripts; tsconfig strict (+noUncheckedIndexedAccess/exactOptionalPropertyTypes, paths `@/*`); `src/lib/utils.ts` (`cn`); root layout + page placeholder en `(frontend)`; `.gitignore` (leads/shots); `npm install` ok, dev 200, typecheck 0. |
+| 2026-07-20 | 002 · tokens-tailwind-fuente-antifouc | `tokens.css` (22 tokens dark+light, radios/sombras/z/motion en `:root`); `globals.css` (`@import tailwindcss` + `@config` + crossfade ANM-08 con guard reduced-motion); `tailwind.config.ts` (colores→`var()`, escala tipográfica, screens 1440, z-index, durations); `@tailwindcss/postcss@4.3.3` + `postcss.config.mjs`; `fonts.ts` (Space Grotesk variable self-hosted OFL); `theme-script.ts` anti-FOUC + layout con `<head>` script y `font-sans`; `ThemeToggle` (client leaf); página temporal de swatches+tipografía; `design-system/catalogoauto/MASTER.md`. typecheck 0, dev 200, higiene de tokens limpia. |
 
 ## Graphify
 
@@ -106,6 +138,7 @@ Grafo de conocimiento (`graphify-out/graph.json`) tras `graphify . --update --co
 | Fecha | Prompt | Nodos | Aristas | Comunidades |
 |---|---|---|---|---|
 | 2026-07-20 | 001 | 313 | 434 | 20 |
+| 2026-07-20 | 002 | 325 | 447 | 21 |
 
 Consultá dependencias con `graphify query "<pregunta>"` / `graphify explain "<X>"` antes de
 abrir archivos a ciegas.
@@ -116,11 +149,15 @@ abrir archivos a ciegas.
 
 - `.env.example`
 - `.gitignore`
+- `.mcp.json`
 - `ARQUITECTURA.md`
 - `CLAUDE.md`
 - `LDD.md`
 - `historial_prompts.md`
 - `idea.md`
+- `next-env.d.ts`
+- `package-lock.json`
+- `package.json`
 - `prompts/001-setup-versiones-fijadas-git-y-claude.md`
 - `prompts/002-fundacion-visual-tokens-dual-tailwin.md`
 - `prompts/003-contenido-estatico-globals-y-colecci.md`
@@ -143,3 +180,9 @@ abrir archivos a ciegas.
 - `prompts/020-qa-integral-contra-el-ldd-cross-engi.md`
 - `prompts/021-build-de-produccion-cierre-de-fase-1.md`
 - `prompts-raw.md`
+- `src/app/(frontend)/layout.tsx`
+- `src/app/(frontend)/page.tsx`
+- `src/lib/utils.ts`
+- `tsconfig.json`
+- `tsconfig.tsbuildinfo`
+- `validation-report.md`
