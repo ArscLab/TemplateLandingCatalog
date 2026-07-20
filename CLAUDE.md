@@ -17,6 +17,11 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 003 completo:** contenido estático tipado en `src/content/` compilado del LDD. 11 módulos
+CNT exportan tipo + dato: `site` (global), `nav`, `hero`, `marcas` (8), `stats`, `steps`, 
+`features` (4), `testimonials` (3), `faq` (5), `announcement`, `legal`. Cada string visible
+comenta su ID `TXT-xxx`. Barrel export en `index.ts`. Verificado: typecheck 0.
+
 Paso 002 completo: **fundación visual** lista. Sistema de theming dual (dark/light) por
 `data-theme` en `<html>`, 22 tokens semánticos 1:1 del LDD en `tokens.css`, Tailwind v4
 mapeando `var(--token)` a utilidades semánticas, fuente Space Grotesk variable self-hosted
@@ -119,8 +124,11 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
   `src/` contiene ya el token de inyección cruda. Crossfade de tema (ANM-08) vía `transition`
   universal en `globals.css`, guardado por `prefers-reduced-motion`.
 
-## 6. Pendientes / próximos pasos
+## 6. Notas de diseño y pendientes / próximos pasos
 
+- **Texto de UI no proveniente del guión (paso 003):** el título de FAQ `faqTitulo = "Preguntas frecuentes"`
+  no tiene ID TXT en el LDD (el LDD solo menciona el contenido de preguntas/respuestas individuales).
+  Se creó como valor estructural de UI para paridad CMS-Ready, sin TXT asignado. Revisar en QA.
 - El script `check:tokens` (`scripts/check-tokens.sh`) aún NO existe (lo crea el paso 07);
   por ahora la higiene de tokens se verifica con grep manual. Vino limpio en 002.
 
@@ -132,19 +140,20 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
 | Fecha | Prompt | Acción |
 |---|---|---|
-| 2026-07-20 | 001 · setup-versiones-scripts | package.json con 22 deps fijadas exactas + 12 scripts; tsconfig strict (+noUncheckedIndexedAccess/exactOptionalPropertyTypes, paths `@/*`); `src/lib/utils.ts` (`cn`); root layout + page placeholder en `(frontend)`; `.gitignore` (leads/shots); `npm install` ok, dev 200, typecheck 0. |
-| 2026-07-20 | 002 · tokens-tailwind-fuente-antifouc | `tokens.css` (22 tokens dark+light, radios/sombras/z/motion en `:root`); `globals.css` (`@import tailwindcss` + `@config` + crossfade ANM-08 con guard reduced-motion); `tailwind.config.ts` (colores→`var()`, escala tipográfica, screens 1440, z-index, durations); `@tailwindcss/postcss@4.3.3` + `postcss.config.mjs`; `fonts.ts` (Space Grotesk variable self-hosted OFL); `theme-script.ts` anti-FOUC + layout con `<head>` script y `font-sans`; `ThemeToggle` (client leaf); página temporal de swatches+tipografía; `design-system/catalogoauto/MASTER.md`. typecheck 0, dev 200, higiene de tokens limpia. |
+| *(+1 entradas anteriores omitidas por el orquestador para ahorrar tokens)* | | |
+| 2026-07-20 | 003 · contenido-estatico | 11 módulos CNT creados en `src/content/`: site, nav, hero, marcas (8), stats, steps, features (4), testimonials (3), faq (5), announcement, legal. Cada string comenta su TXT-xxx. Tipos modelan futuras colecciones de Payload 1:1. Barrel export en index.ts. Nota: faqTitulo ("Preguntas frecuentes") es texto de UI sin TXT en LDD. Typecheck 0. |
 | 2026-07-20 | 002-fix · reglas dangerously | El validador marcó 2 usos del token de inyección de HTML crudo (layout + theme-script). Fix: el layout renderiza el anti-FOUC como texto hijo (`<script>{themeScript}</script>`) en vez de inyección cruda, y se purgó el token de todo `src/` (incluidos comentarios, que el grep del validador también captura). Verificado: script sigue emitiéndose verbatim en `<head>` antes de `<body>`, typecheck 0, dev 200. |
+| Fecha | Prompt | Nodos | Aristas | Comunidades |
+|---|---|---|---|---|
+| 2026-07-20 | 003 | 345 | 468 | 23 |
+| 2026-07-20 | 001 | 313 | 434 | 20 |
+| 2026-07-20 | 002 | 325 | 447 | 21 |
+| 2026-07-20 | 002-fix | 325 | 445 | 22 |
 
 ## Graphify
 
 Grafo de conocimiento (`graphify-out/graph.json`) tras `graphify . --update --code-only`:
 
-| Fecha | Prompt | Nodos | Aristas | Comunidades |
-|---|---|---|---|---|
-| 2026-07-20 | 001 | 313 | 434 | 20 |
-| 2026-07-20 | 002 | 325 | 447 | 21 |
-| 2026-07-20 | 002-fix | 325 | 445 | 22 |
 
 Consultá dependencias con `graphify query "<pregunta>"` / `graphify explain "<X>"` antes de
 abrir archivos a ciegas.
@@ -196,6 +205,18 @@ abrir archivos a ciegas.
 - `src/app/(frontend)/page.tsx`
 - `src/app/(frontend)/tokens.css`
 - `src/components/ui/ThemeToggle.tsx`
+- `src/content/announcement.ts`
+- `src/content/faq.ts`
+- `src/content/features.ts`
+- `src/content/hero.ts`
+- `src/content/index.ts`
+- `src/content/legal.ts`
+- `src/content/marcas.ts`
+- `src/content/nav.ts`
+- `src/content/site.ts`
+- `src/content/stats.ts`
+- `src/content/steps.ts`
+- `src/content/testimonials.ts`
 - `src/lib/fonts.ts`
 - `src/lib/theme-script.ts`
 - `src/lib/utils.ts`
