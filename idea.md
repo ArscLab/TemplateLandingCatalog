@@ -14,3 +14,8 @@
   - Mantenimiento Mensual: $30 - $50/mes por hosting y mantenimiento.
 - **Arquetipo 1: Catálogo Visual (Product-Led):** Enfoque en imágenes muy grandes, sistema de filtros lateral, y ruta de detalle (`/producto/[slug]`) impecable. 
 - **Otras ideas de este Arquetipo:** Bienes Raíces (Inmobiliarias), Operadores de Turismo, Alquiler de Vestidos, Boutiques Independientes, Joyerías, Muebles a Medida, Ópticas, Bicicletas, Alquiler de Maquinaria, Equipos Audiovisuales, Repuestos Automotrices, Electrodomésticos Reacondicionados, Cortinas, Viveros, Criadores Éticos, Sillas Ergonómicas, Calzado Ortopédico, Transportes Privados, Ensamblaje de Computadoras.
+- **Público:** Compradores de autos usados (25-50 años) que buscan confianza y transparencia antes de visitar el lote físico.
+- **Conversión primaria:** Click en "Consultar por WhatsApp" enviando el ID/Modelo del vehículo.
+- **Design system / firma visual:** Automotriz Premium / Dark Mode o de alto contraste. Uso de acabados metálicos en UI, sombras suaves y contrastes altos para resaltar las fotos de los vehículos. Las galerías deben sentirse como un e-commerce de lujo, no como un clasificado.
+- **Secciones firma sugeridas:** Hero con buscador rápido (Marca/Año/Precio), Grid de vehículos con badges de estado (Vendido, Reservado), Página de detalle inmersiva con galería tipo slider y botón flotante de WhatsApp.
+- **Riesgo:** Que parezca un directorio genérico tipo Craigslist. Debe sentirse como el sitio oficial de una agencia de vehículos moderna.

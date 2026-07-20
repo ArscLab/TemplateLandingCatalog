@@ -1,0 +1,44 @@
+{
+  "name": "blueprint-1-autolotes-catalogo-visual",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:smoke": "playwright test --grep @smoke",
+    "test:a11y": "playwright test --grep @a11y",
+    "test:lh": "lhci autorun",
+    "check:content": "tsx scripts/check-content.ts",
+    "check:tokens": "bash scripts/check-tokens.sh"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "framer-motion": "12.42.2",
+    "lucide-react": "1.25.0",
+    "next": "16.2.10",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "tailwind-merge": "3.6.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.12.1",
+    "@lhci/cli": "0.15.1",
+    "@playwright/test": "1.61.1",
+    "@types/node": "26.1.1",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "autoprefixer": "10.5.4",
+    "eslint": "10.7.0",
+    "eslint-config-next": "16.2.10",
+    "postcss": "8.5.20",
+    "prettier": "3.9.5",
+    "tailwindcss": "4.3.3",
+    "tsx": "4.23.1",
+    "typescript": "7.0.2"
+  }
+}

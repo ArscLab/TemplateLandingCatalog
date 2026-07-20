@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "graphify": {
+      "command": "python3",
+      "args": [
+        "-m",
+        "graphify.serve",
+        "graphify-out/graph.json"
+      ],
+      "env": {
+        "PATH": "/Users/mauricioperezgomez/.local/Homebrew/bin:/Users/mauricioperezgomez/.local/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}

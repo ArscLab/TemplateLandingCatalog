@@ -11,3 +11,12 @@ test-results/
 .DS_Store
 graphify-out/
 .antigravity_done
+
+# typescript / next generados
+*.tsbuildinfo
+next-env.d.ts
+
+# Runtime data (leads) y capturas efímeras — baseline de visual regression sí se versiona
+data/leads.jsonl
+shots/*.png
+!shots/baseline/**
