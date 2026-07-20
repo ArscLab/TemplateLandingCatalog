@@ -9,3 +9,4 @@
 | 2026-07-20 21:58:28 | 000 | etapa-prompts | opus | claude | 1690.2 | ✅ éxito | Completo. Escribí toda la respuesta en `prompts-raw.md` (1502 líneas).  **Qué contiene el archivo:**  1. **Resumen de arquitectura técnica** aplicada |
 | 2026-07-20 22:03:38 | 001 | 001-setup-versiones-fijadas-git-y-claude | opus | claude | 308.7 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=9 |
 | 2026-07-20 23:41:15 | 002 | 002-fundacion-visual-tokens-dual-tailwin | opus | claude | 234.3 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=4 |
+| 2026-07-20 23:44:03 | 003 | 003-contenido-estatico-globals-y-colecci | haiku | claude | 164.4 | ✅ éxito | fase=frontend; cap=BASICO; archivos_modificados=13 |
