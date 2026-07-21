@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { fontSans } from "@/lib/fonts";
 import { themeScript } from "@/lib/theme-script";
+import { NavShell } from "@/components/ui/NavShell";
+import { FooterShell } from "@/components/ui/FooterShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +22,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script>{themeScript}</script>
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        {children}
+        {/* Skip-link: primer foco tabulable, salta el chrome hacia el contenido. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-toast focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+        >
+          Saltar al contenido
+        </a>
+        <NavShell />
+        <main id="main">{children}</main>
+        <FooterShell />
       </body>
     </html>
   );

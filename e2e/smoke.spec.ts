@@ -28,6 +28,13 @@ for (const ruta of RUTAS) {
     expect(response, `sin respuesta HTTP para ${ruta.path}`).not.toBeNull();
     expect(response!.ok(), `status ${response!.status()} en ${ruta.path}`).toBeTruthy();
 
+    // Shell montado en el layout raíz: navbar + footer con copyright del año.
+    await expect(
+      page.getByRole("navigation", { name: "Navegación", exact: true }),
+    ).toBeVisible();
+    const year = new Date().getFullYear();
+    await expect(page.getByText(new RegExp(`©\\s*${year}`))).toBeVisible();
+
     await setTheme(page, "dark");
     await shot(page, ruta.nombre, "desktop", "dark");
 

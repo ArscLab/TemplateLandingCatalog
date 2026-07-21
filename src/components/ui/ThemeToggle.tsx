@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 type Theme = "dark" | "light";
 
-/* Toggle temporal de tema (data-theme en <html> + persistencia en localStorage).
-   El control definitivo llega en el paso 08; esto sólo verifica la conmutación. */
+/* CMP-11 — ThemeToggle. Botón-ícono sol/luna que conmuta `data-theme` en <html>,
+   persiste en localStorage y notifica `theme_toggle`. NO aplica el tema en un
+   efecto tardío: el script anti-FOUC (paso 02) ya fijó `data-theme` antes del
+   paint; acá sólo LEEMOS ese valor para sincronizar el ícono, evitando FOUC. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
-    if (current === "light" || current === "dark") {
-      setTheme(current);
-    }
+    if (current === "light" || current === "dark") setTheme(current);
   }, []);
 
   function toggle() {
@@ -23,17 +25,27 @@ export function ThemeToggle() {
     try {
       localStorage.setItem("theme", next);
     } catch {
-      /* almacenamiento no disponible: no persistimos, sólo aplicamos en runtime */
+      /* almacenamiento no disponible: aplicamos en runtime sin persistir */
     }
+    trackEvent("theme_toggle", { tema: next });
   }
+
+  const isDark = theme === "dark";
 
   return (
     <button
       type="button"
       onClick={toggle}
-      className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-md border border-border bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors duration-base hover:bg-secondary hover:text-secondary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+      // TXT-137
+      aria-label="Cambiar tema"
+      aria-pressed={isDark}
+      className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-foreground transition-colors duration-base hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
     >
-      Tema actual: {theme} — cambiar
+      {isDark ? (
+        <Sun className="h-5 w-5" aria-hidden="true" />
+      ) : (
+        <Moon className="h-5 w-5" aria-hidden="true" />
+      )}
     </button>
   );
 }

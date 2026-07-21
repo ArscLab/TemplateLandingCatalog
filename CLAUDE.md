@@ -17,6 +17,40 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 008 completo:** **shell del sitio** (chrome) montado en el layout raíz con skip-link y
+landmarks (`header`/`nav`/`main#main`/`footer`). `ThemeToggle.tsx` (CMP-11, reescrito, client):
+botón-ícono Sun/Moon 44px, `aria-label="Cambiar tema"` (TXT-137) + `aria-pressed`, conmuta
+`data-theme` en `<html>`, persiste en `localStorage('theme')` y NO reaplica en efecto tardío
+(el anti-FOUC del paso 02 ya fijó el tema; el efecto sólo LEE para sincronizar el ícono);
+dispara `trackEvent('theme_toggle',{tema})`. `NavShell.tsx` (CMP-07, RSC): resuelve `nav`/`site`/
+`buildWhatsappUrl` en server y delega a la hoja client `NavScroll.tsx` (único límite de cliente
+del navbar): `useScrolled(8)` aplica `bg-background/80 backdrop-blur border-b border-border` al
+scrollear (transparente arriba), `sticky top-0 z-sticky`, `usePathname` marca `aria-current="page"`
+en el link activo (sólo items sin hash), `<nav aria-label="Navegación">` (TXT-140), CTA WhatsApp
+(Button asChild `<a>` a wa.me), ThemeToggle y hamburguesa `<md`. `MobileMenu.tsx` (CMP-08, client):
+drawer sobre **Radix Dialog** (focus trap + Esc + cierre por overlay los da Radix) animado con
+spring de Framer (ANM-04: translateX 100%→0) vía `forceMount`+`AnimatePresence` (anima también la
+salida); trigger `aria-label="Abrir menú"` (TXT-138) + `aria-expanded`, `Dialog.Close`
+`aria-label="Cerrar menú"` (TXT-139), `Dialog.Title` con Logo, `aria-describedby={undefined}` para
+no emitir warning de descripción; links cierran el panel al navegar. `FooterShell.tsx` (CMP-09 /
+SEC-13, RSC): `<footer>` 4 columnas (marca+claim TXT-101 / navegación / legal / contacto con
+dirección TXT-102, horarios TXT-103, email `mailto`, teléfono `tel`, WhatsApp); barra inferior con
+copyright TXT-104 compuesto en render — año por `new Date().getFullYear()` en **server** (sin
+mismatch de hidratación) — + links legales. `src/lib/analytics.ts` (`trackEvent`: no-op si no hay
+`ANALYTICS_ID` —siempre en cliente, sin `NEXT_PUBLIC_`—; con ID empuja a `dataLayer`). `src/lib/
+whatsapp.ts` (`buildWhatsappUrl`: reemplaza `{modelo}`/`{id}`, limpia `(ID )` y espacios sobrantes
+para consultas genéricas, `encodeURIComponent`). Aria-labels TXT-137/138/139/140 son inline por
+diseño (siguen justificados como PENDING en check-content, sin texto verbatim en content → sin
+stale). `page.tsx` temporal: su `<main>` pasó a `<div>` (el landmark `main` ahora lo aporta el
+layout; se reemplaza por el Home real en 09). E2E ampliado: `smoke.spec.ts` (cada ruta ready asserta
+navbar `aria-label="Navegación"` exact + copyright `© {año}`); nuevo `shell.spec.ts` (@smoke: toggle
+persiste tras reload SIN `setTheme` —su addInitScript pisaría localStorage—; menú mobile abre/cierra
+por Esc y overlay; screenshots navbar/footer 3bp×2temas). Verde: typecheck 0, check:tokens OK,
+check:content OK (71/135, 137-140 justificados), test:e2e:smoke 4 passed/5 skipped, test:a11y 2 passed
+(dark+light, 0 serias). Dep nueva: `@radix-ui/react-dialog@1.1.20` (exacta, ver §5). Nota: el script
+`npm run lint` (`next lint`) quedó sin efecto desde el setup —`next lint` fue removido en Next 16—;
+el gate real de estilo/arquitectura es `check:tokens` (verde).
+
 **Paso 007 completo:** **arnés de verificación** (Playwright + check:content + check:tokens + LHCI).
 `playwright.config.ts` (solo Chromium en ciclo; Firefox/WebKit reservados para QA integral 19/20;
 baseURL `http://localhost:3000`, `webServer: npm run dev` con `reuseExistingServer:!CI`, `trace:on-first-retry`).
@@ -113,7 +147,14 @@ Paso 001: proyecto instalable y ejecutable. `npm run dev` responde 200 en `/`;
 | @lhci/cli | 0.15.1 | devDep |
 | tsx | 4.23.1 | devDep |
 | @radix-ui/react-slot | 1.3.0 | dep (añadido en 006, único dep nuevo del paso — sólo para `Button asChild`) |
+| @radix-ui/react-dialog | 1.1.20 | dep (añadido en 008, único dep nuevo del paso — drawer accesible del MobileMenu) |
 
+
+## Graphify
+
+Grafo de código actualizado tras el paso 008 (`graphify . --update --code-only`):
+**494 nodos, 627 aristas, 44 comunidades** (`graphify-out/graph.json`). Navegá dependencias
+con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 ## 4. Convenciones y mapeo de IDs del LDD
 

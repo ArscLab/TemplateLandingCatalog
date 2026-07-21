@@ -43,7 +43,8 @@ const typeScale: { label: string; cls: string }[] = [
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-12 md:px-8">
+    // El landmark <main> lo provee el layout raíz (paso 08); acá sólo el contenido.
+    <div className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-12 md:px-8">
       <header className="flex flex-col gap-4">
         <h1 className="text-h1-fluid text-foreground">Fundación visual · Catálogo Auto</h1>
         <p className="max-w-2xl text-base text-muted-foreground">
@@ -78,6 +79,6 @@ export default function HomePage() {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
