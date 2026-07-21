@@ -12,3 +12,4 @@
 | 2026-07-20 23:44:03 | 003 | 003-contenido-estatico-globals-y-colecci | haiku | claude | 164.4 | ✅ éxito | fase=frontend; cap=BASICO; archivos_modificados=13 |
 | 2026-07-20 23:46:46 | 004 | 004-contenido-de-vehiculos-helpers-de-da | haiku | claude | 160.6 | ✅ éxito | fase=frontend; cap=BASICO; archivos_modificados=6 |
 | 2026-07-21 00:14:18 | 005 | 005-assets-por-codigo-logo-atmosfera-ren | opus | claude | 42.6 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=1 |
+| 2026-07-21 00:21:00 | 006 | 006-libreria-ui-base-canonicos-pricetag | sonnet | claude | 399.5 | ✅ éxito | fase=frontend; cap=ESTANDAR; archivos_modificados=11 |
