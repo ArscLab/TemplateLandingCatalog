@@ -115,6 +115,7 @@ test("@a11y Reveal respeta prefers-reduced-motion (sin traslación)", async ({ p
 });
 
 test("screenshots Hero (above-the-fold) en 3 breakpoints × 2 temas", async ({ page }) => {
+  test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   for (const tema of ["dark", "light"] as const) {
     for (const bp of BREAKPOINTS) {
       await page.setViewportSize({ width: bp.w, height: bp.h });

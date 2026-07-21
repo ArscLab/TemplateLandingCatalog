@@ -51,6 +51,7 @@ test("@smoke menú mobile abre y cierra por Esc y por overlay", async ({ page })
 });
 
 test("@smoke screenshots de navbar y footer en 3 breakpoints × 2 temas", async ({ page }) => {
+  test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   for (const tema of ["dark", "light"] as const) {
     await page.goto("/", { waitUntil: "load" });
     await setTheme(page, tema);

@@ -130,6 +130,11 @@ test("@a11y FAQ accordion bajo reduced-motion expande sin animación de altura",
 });
 
 test("screenshots SEC-04/05/06/07 en 3 breakpoints × 2 temas", async ({ page }) => {
+  // Test pesado (6× reload + 24 screenshots con esperas de reveal): ~24s en
+  // solitario. Con más suites de screenshots corriendo en paralelo (detalle,
+  // catálogo, hero, featured) el server de dev se satura y roza el timeout de
+  // 30s; le damos margen (×3) sin cambiar su comportamiento.
+  test.slow();
   for (const tema of ["dark", "light"] as const) {
     for (const bp of BREAKPOINTS) {
       await page.setViewportSize({ width: bp.w, height: bp.h });

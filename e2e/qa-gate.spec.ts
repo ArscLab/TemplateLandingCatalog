@@ -80,6 +80,7 @@ for (const tema of TEMAS) {
 test("@smoke screenshots de /vehiculos y detalle en 3 breakpoints × 2 temas", async ({
   page,
 }) => {
+  test.slow(); // pesado (reload × bp × tema + capturas); margen de timeout bajo paralelismo
   for (const tema of TEMAS) {
     await page.goto("/vehiculos", { waitUntil: "load" });
     await setTheme(page, tema);

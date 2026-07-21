@@ -17,6 +17,39 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 017 completo:** **Detalle del vehículo skin final** (SEC-10/11/12, CMP-16 Gallery, CMP-17 WhatsAppButton, CMP-18
+SpecList, ANM-06 slide, ANM-07 pulso, TXT-094-099h). **Nuevos** (whitelist): `ui/Gallery.tsx` (CMP-16, `'use client'`):
+imagen principal en `VehicleRender` dentro de un viewport `relative aspect-[4/3]` (CLS 0; `aspect-[4/3]` no dispara
+check:tokens porque `4/3` no lleva unidad) + thumbs `grid-cols-4`. Navegación por **flechas** (botones ChevronLeft/Right
+absolutos), **teclado** ←/→ (onKeyDown en el viewport `tabIndex 0`), **swipe** (pointer: mide dx en `onPointerUp` con umbral
+40px, **no** hace preventDefault → no bloquea scroll vertical) y **click en thumb**. Transición slide ANM-06 con
+`AnimatePresence` custom+direction (translateX ±100% + opacity). **Regla clave de hidratación:** `useReducedMotion()` es
+`false` en server y puede ser `true` en client → si el estado `center` de las variantes difiere (transform presente vs
+ausente) hay **hydration mismatch**; se evita dejando `center` IDÉNTICO (`{x:0,opacity:1}`) en ambos casos y variando sólo
+`enter`/`exit` (reduced → sólo opacidad). Una sola imagen → sin flechas/thumbs. `role="group"` `aria-roledescription="galería"`,
+thumb activo `aria-current`, botones con label. `ui/SpecList.tsx` (CMP-18, RSC): `<dl>` con filas Kilometraje/Transmisión/
+Año/Marca (icono lucide + `tabular-nums` en km/año) + fila Estado con Badge (CMP-02, texto no sólo color). **Regla a11y (axe
+definition-list):** el `<div>` hijo directo del `<dl>` debe contener **sólo** `<dt>` y `<dd>` — el icono va DENTRO del `<dt>`
+(no como hermano ni con un div anidado, que dispara "div > div"). `ui/WhatsAppButton.tsx` (CMP-17, `'use client'`): arma
+`buildWhatsappUrl` con {modelo}/{id} (TXT-097), variantes **inline** (CTA en la ficha) y **flotante** (`fixed bottom-6 right-6
+z-flotante`) que aparece cuando el inline SALE del viewport (`IntersectionObserver`, `!isIntersecting`), entra con Framer
+opacity+y (`forceMount`/AnimatePresence) y **pulso ANM-07 por CSS** (`motion-safe:animate-ping` en un anillo `bg-primary/40`
+detrás; `motion-reduce:animate-none`). **Decisión de perf:** el pulso arrancó como scale loop de Framer (RAF JS infinito) y
+**saturaba la CPU** starveando los screenshot e2e en paralelo → se pasó a `animate-ping` (compositor, sin hilo JS). Dispara
+`whatsapp_vehiculo_click {vehiculoId,modelo,origen}` y `vehiculo_view` al montar. Vendido → texto TXT-099 pero SIGUE
+enlazando WhatsApp con contexto. `blocks/Related.tsx` (SEC-12): `getRelacionados(v,3)` en VehicleCard, `<section
+aria-labelledby>` TXT-099b. `vehiculos/[slug]/page.tsx`: galería `lg:col-span-7` + ficha `lg:col-span-5 lg:sticky lg:top-24`
+(inline sale de vista al scrollear a relacionados → flotante). **e2e nuevo** (`e2e/detalle.spec.ts`): `@smoke` cambio de
+imagen por teclado/thumb **sin CLS** (boundingBox del viewport igual antes/después) + badge + alt; href inline `wa.me/5215555555555?text=…`
+decodificado contiene "Corolla XEI"+"v-001" y NO los literales `{modelo}`/`{id}`; vendido (tucson) badge "Vendido" + CTA
+TXT-099 + href; flotante aparece al scrollear (1→2 enlaces con nombre del modelo); `@a11y` flotante bajo reduced-motion sin
+errores; relacionados 3 distintos; screenshots detalle+flotante 3bp×2temas (viewport, livianos). **Flakiness de screenshots
+resuelta:** los 6 tests de screenshots (hero/featured/catalog/content-sections/detalle/qa-gate/shell) saturaban el server dev
+único bajo 3 workers y rozaban el timeout de 30s → `test.slow()` (×3) en cada uno (sin cambiar comportamiento). **Verde
+(2 corridas):** lint 0, typecheck 0, check:tokens OK, check:content OK, `test:a11y` 15 passed, `test:e2e:smoke` 43 passed,
+`test:e2e` 64 passed. **Cero deps nuevas.** **Checklist visual ok** (detalle {mobile,tablet,desktop}×{dark,light}: galería
+con thumbs/flechas, ficha sticky con SpecList+Badge, flotante con ping, relacionados; estados disponible/reservado/vendido).
+
 **Paso 016 completo:** **Catálogo /vehiculos con FilterSidebar por URL** (SEC-09, CMP-15, CMP-04 drawer, ANM-04, TXT-090-093b).
 **R5 mitigado (filtros server-first):** el estado de filtros VIVE EN LA URL (searchParams), nunca en client-state — así las
 URLs son compartibles/indexables y el server-render las respeta. **Nuevos** (los 3 en whitelist, sin tocar `content/vehiculos.ts`):
@@ -83,49 +116,12 @@ contacto inválido (nombre vacío) → error inline TXT-080 visible, NO navega, 
 porque el input es `display:none`) → redirect silencioso pero 0 leads; tasación válida → `form_type:"tasacion"` con `anioAuto`/`kmAuto`
 numéricos; screenshots idle/error del form en 3 bp × 2 temas. **Fix de arnés:** `helpers.ts shot()` ahora usa `caret:"initial"` —
 el `caret:"hide"` default de Playwright inyecta `caret-color:transparent` inline en los inputs y, con formularios client hidratados
-en home, esa mutación le gana a la hidratación bajo carga → falso positivo de "hydration mismatch" en consola (un usuario real nunca
-lo ve). El e2e `@a11y` de Reveal reduced-motion pasó a `expect.poll` (leía el transform de una sola vez, racy bajo carga; ahora sondea
-hasta asentar). **Checklist visual ok** (contact-form idle/error {mobile,tablet,desktop}×{dark,light}: labels, errores inline en
-destructive, banner, modal centrado con overlay blur). **Verde:** lint 0, typecheck 0, check:tokens OK, check:content OK,
-`test:e2e:smoke` 32 passed, `test:a11y` 11 passed, `test:e2e` 47 passed. **Cero deps nuevas** (`@radix-ui/react-dialog` ya estaba).
-`.env.example` documenta `LEADS_FILE` (server-only, sin `NEXT_PUBLIC_`); `data/leads.jsonl` ya en `.gitignore`.
-
-**Paso 014 completo:** **Cómo funciona + Diferenciales + Testimonios + FAQ, skin final** (SEC-04/05/06/07,
-CMP-05, ANM-09). Un client leaf nuevo: **`Accordion.tsx`** (CMP-05) envuelve `@radix-ui/react-accordion`
-(ya en `package.json`, sin instalar de nuevo): `Accordion`=`Root`, `AccordionItem`/`AccordionTrigger`
-(chevron que rota 180° con `group-data-[state=open]:rotate-180`, foco visible)/`AccordionContent`. Radix
-resuelve teclado (Tab/Enter/Espacio), `aria-expanded` y single-collapsible nativamente — el caller pasa
-`type="single" collapsible`; sólo skin en el wrapper. **ANM-09 sin layout thrash:** el expand NO anima
-`height: auto` directo (lo prohibía el RUNBOOK); usa la técnica de Radix — `AccordionContent` lleva
-`data-accordion-content`, y `globals.css` define `@keyframes accordion-down/up` que animan la variable
-`--radix-accordion-content-height` que Radix calcula, disparadas por `[data-accordion-content][data-state=...]`;
-bajo `prefers-reduced-motion: reduce` la regla `animation: none` en un media query aparte anula el keyframe
-(verificado leyendo `getComputedStyle(el).animationName === "none"`) — el contenido igual expande/colapsa,
-solo sin la animación de altura. **`Faq.tsx`**: usa el nuevo Accordion, `defaultValue={faq[0]!.id}` (primero
-abierto), envuelto en `Reveal` (título + acordeón con delay 0.1), `max-w-3xl` centrado. **`HowItWorks.tsx`**:
-línea conectora sutil desktop-only (`hidden md:block`) — una barra `bg-border` `absolute inset-x-0 top-11`
-detrás del grid (`relative z-10` en el `Stagger` la deja por encima); como las Card tienen fondo opaco, la
-línea sólo se ve en los huecos entre cards (efecto "conectando" los círculos numerados sin recortar nada);
-Stagger sobre las 3 cards. **`Differentiators.tsx`**: Stagger sobre las 4 features (icono en contenedor
-`bg-muted` redondeado, sin cambios de estructura, solo revelado). **`Testimonials.tsx`**: las 5 estrellas
-decorativas ahora van en un contenedor `role="img"` con `aria-label="Calificación {rating} de 5"` (reemplaza
-el `<p className="sr-only">` anterior — un `role="img"` SÍ acepta `aria-label`, a diferencia del `<span>`
-genérico que disparó axe en el paso 013); Stagger sobre las 3 cards. Las 4 secciones llevan `Reveal` en su
-`<h2>`. **e2e nuevo** (`e2e/content-sections.spec.ts`): `@smoke` SEC-04 exactamente 3 pasos (título+número
-×3, ni uno más); SEC-05 exactamente 4 `<h3>`; SEC-06 3 avatares (`role="img"` con iniciales) + calificación
-`role="img"` ×3 + "mismo seed→mismo avatar" verificado comparando la clase (color determinístico por hash)
-del avatar de Diego M. antes/después de un `reload()` (debe ser idéntica: función pura del seed, no random);
-SEC-07 accordion: 5 triggers, primero `aria-expanded=true`/resto `false`, click en otro abre ESE y cierra el
-default (single), teclado Enter/Espacio togglean, Tab avanza foco al siguiente trigger; `@a11y` reduced-motion
-click abre igual pero `animationName === "none"`; screenshots de las 4 secciones en 3 bp × 2 temas. **Checklist
-visual ok** (how-it-works/differentiators/testimonials/faq {mobile,tablet,desktop}×{dark,light}: conector
-visible solo en huecos desktop y ausente en mobile, iconos en contenedor redondeado, avatares+estrellas+cita,
 
 ## Graphify
 
-Grafo de código actualizado tras el paso 016 (`graphify . --update --code-only`): **629 nodos, 823 aristas, 53 comunidades**
-(6 archivos de código re-extraídos: `FilterSidebar.tsx`, `SortSelect.tsx`, `ResultsCount.tsx`, `vehiculos/page.tsx`,
-`catalog.spec.ts`, `a11y.spec.ts`). Consultá con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
+Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`): **641 nodos, 828 aristas, 58 comunidades**
+(12 archivos re-extraídos: `Gallery.tsx`, `SpecList.tsx`, `WhatsAppButton.tsx`, `blocks/Related.tsx`, `vehiculos/[slug]/page.tsx`,
+`detalle.spec.ts` + los specs de screenshots con `test.slow()`). Consultá con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -143,6 +139,7 @@ Grafo de código actualizado tras el paso 016 (`graphify . --update --code-only`
 - `data/strings.json`
 - `design-system/catalogoauto/MASTER.md`
 - `e2e/a11y.spec.ts`
+- `e2e/catalog.spec.ts`
 - `e2e/content-sections.spec.ts`
 - `e2e/featured.spec.ts`
 - `e2e/forms.spec.ts`
@@ -214,6 +211,7 @@ Grafo de código actualizado tras el paso 016 (`graphify . --update --code-only`
 - `src/components/ui/Card.tsx`
 - `src/components/ui/Counter.tsx`
 - `src/components/ui/Field.tsx`
+- `src/components/ui/FilterSidebar.tsx`
 - `src/components/ui/FooterShell.tsx`
 - `src/components/ui/Icon.tsx`
 - `src/components/ui/MobileMenu.tsx`
@@ -222,7 +220,9 @@ Grafo de código actualizado tras el paso 016 (`graphify . --update --code-only`
 - `src/components/ui/NavShell.tsx`
 - `src/components/ui/PriceTag.tsx`
 - `src/components/ui/QuickSearch.tsx`
+- `src/components/ui/ResultsCount.tsx`
 - `src/components/ui/Skeleton.tsx`
+- `src/components/ui/SortSelect.tsx`
 - `src/components/ui/Stagger.tsx`
 - `src/components/ui/ThemeToggle.tsx`
 - `src/components/ui/VehicleCard.tsx`

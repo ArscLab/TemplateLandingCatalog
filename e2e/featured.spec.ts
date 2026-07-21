@@ -108,6 +108,7 @@ test("@a11y contador bajo reduced-motion muestra el valor directo", async ({ pag
 });
 
 test("screenshots SEC-02 y SEC-03 en 3 breakpoints × 2 temas", async ({ page }) => {
+  test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   for (const tema of ["dark", "light"] as const) {
     for (const bp of BREAKPOINTS) {
       await page.setViewportSize({ width: bp.w, height: bp.h });

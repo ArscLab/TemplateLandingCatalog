@@ -129,6 +129,7 @@ test("@smoke drawer mobile: abre, filtra y actualiza la URL", async ({ page }) =
 test("screenshots del catálogo (default, filtrado, vacío) en 3 breakpoints × 2 temas", async ({
   page,
 }) => {
+  test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   for (const tema of ["dark", "light"] as const) {
     for (const bp of BREAKPOINTS) {
       await page.setViewportSize({ width: bp.w, height: bp.h });
