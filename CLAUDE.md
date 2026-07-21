@@ -114,6 +114,12 @@ legends "Precio"/"Año", labels sr-only de rangos, "Filtros"/"Cerrar filtros"/"R
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
+## Graphify
+
+Grafo actualizado al cierre del paso 018 (`graphify . --update --code-only`): **679 nodos, 827 aristas, 79
+comunidades** (4 archivos de código re-extraídos — los nuevos/tocados de este paso —, 115 cacheados sin cambios).
+Consultable con `graphify query "<pregunta>"` / `graphify explain "<X>"` (también vía MCP `graphify`, `.mcp.json`).
+
 ## Inventario Físico de Archivos
 
 (sincronizado por el orquestador — no editar a mano)
