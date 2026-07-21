@@ -1,27 +1,37 @@
 import { faq, faqTitulo } from "@/content/faq";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/Accordion";
+import { Reveal } from "@/components/blocks/Reveal";
 
-/* SEC-07 — FAQ. Lista estructural con <details>/<summary> nativos (foco,
-   teclado y aria-expanded los da el navegador); el Accordion final (CMP-05,
-   Radix) llega en el prompt 14. El primer item abre por defecto. */
+/* SEC-07 — FAQ. Accordion accesible (CMP-05, Radix): single collapsible,
+   primer item abierto por defecto, navegación por teclado y aria-expanded
+   nativos de Radix. max-w-3xl centrado. */
 export function Faq() {
   return (
     <section className="mx-auto max-w-3xl px-4 py-16 md:px-8">
-      <h2 className="text-center text-h2 text-foreground">{faqTitulo}</h2>
+      <Reveal>
+        <h2 className="text-center text-h2 text-foreground">{faqTitulo}</h2>
+      </Reveal>
 
-      <div className="mt-8 flex flex-col gap-3">
-        {faq.map((item, i) => (
-          <details
-            key={item.id}
-            open={i === 0}
-            className="rounded-lg border border-border bg-card p-4"
-          >
-            <summary className="cursor-pointer list-none text-base font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-              {item.pregunta}
-            </summary>
-            <p className="mt-3 text-sm text-muted-foreground">{item.respuesta}</p>
-          </details>
-        ))}
-      </div>
+      <Reveal delay={0.1}>
+        <Accordion
+          type="single"
+          collapsible
+          defaultValue={faq[0]!.id}
+          className="mt-8 flex flex-col gap-3"
+        >
+          {faq.map((item) => (
+            <AccordionItem key={item.id} value={item.id}>
+              <AccordionTrigger>{item.pregunta}</AccordionTrigger>
+              <AccordionContent>{item.respuesta}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </Reveal>
     </section>
   );
 }

@@ -20,3 +20,45 @@
     transition: none;
   }
 }
+
+/* ANM-09 — expand del Accordion (CMP-05). Radix expone la altura real del
+   contenido en `--radix-accordion-content-height`: animamos ESA variable, no
+   `height: auto` directo (evita el salto/layout thrash del RUNBOOK). Selector
+   por `data-accordion-content` (puesto por Accordion.tsx), disparado por el
+   `data-state` que gestiona Radix. */
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+[data-accordion-content] {
+  overflow: hidden;
+}
+
+[data-accordion-content][data-state="open"] {
+  animation: accordion-down var(--dur-base) var(--ease-standard);
+}
+
+[data-accordion-content][data-state="closed"] {
+  animation: accordion-up var(--dur-base) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-accordion-content][data-state="open"],
+  [data-accordion-content][data-state="closed"] {
+    animation: none;
+  }
+}

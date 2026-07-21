@@ -1,14 +1,19 @@
 import { features, featuresTitulo } from "@/content/features";
 import { Icon } from "@/components/ui/Icon";
+import { Reveal } from "@/components/blocks/Reveal";
+import { Stagger } from "@/components/ui/Stagger";
 
 /* SEC-05 — Diferenciales. Grid 1/2×2/4 columnas; icono en contenedor
-   `bg-muted` redondeado por feature. */
+   `bg-muted` redondeado por feature; Stagger revela las 4 tarjetas al entrar
+   en viewport. */
 export function Differentiators() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 md:px-8">
-      <h2 className="text-center text-h2 text-foreground">{featuresTitulo}</h2>
+      <Reveal>
+        <h2 className="text-center text-h2 text-foreground">{featuresTitulo}</h2>
+      </Reveal>
 
-      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <Stagger className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {features.map((feature) => (
           <div key={feature.id} className="flex flex-col gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted">
@@ -18,7 +23,7 @@ export function Differentiators() {
             <p className="text-sm text-muted-foreground">{feature.texto}</p>
           </div>
         ))}
-      </div>
+      </Stagger>
     </section>
   );
 }

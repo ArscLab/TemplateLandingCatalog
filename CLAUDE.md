@@ -17,6 +17,40 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 014 completo:** **Cómo funciona + Diferenciales + Testimonios + FAQ, skin final** (SEC-04/05/06/07,
+CMP-05, ANM-09). Un client leaf nuevo: **`Accordion.tsx`** (CMP-05) envuelve `@radix-ui/react-accordion`
+(ya en `package.json`, sin instalar de nuevo): `Accordion`=`Root`, `AccordionItem`/`AccordionTrigger`
+(chevron que rota 180° con `group-data-[state=open]:rotate-180`, foco visible)/`AccordionContent`. Radix
+resuelve teclado (Tab/Enter/Espacio), `aria-expanded` y single-collapsible nativamente — el caller pasa
+`type="single" collapsible`; sólo skin en el wrapper. **ANM-09 sin layout thrash:** el expand NO anima
+`height: auto` directo (lo prohibía el RUNBOOK); usa la técnica de Radix — `AccordionContent` lleva
+`data-accordion-content`, y `globals.css` define `@keyframes accordion-down/up` que animan la variable
+`--radix-accordion-content-height` que Radix calcula, disparadas por `[data-accordion-content][data-state=...]`;
+bajo `prefers-reduced-motion: reduce` la regla `animation: none` en un media query aparte anula el keyframe
+(verificado leyendo `getComputedStyle(el).animationName === "none"`) — el contenido igual expande/colapsa,
+solo sin la animación de altura. **`Faq.tsx`**: usa el nuevo Accordion, `defaultValue={faq[0]!.id}` (primero
+abierto), envuelto en `Reveal` (título + acordeón con delay 0.1), `max-w-3xl` centrado. **`HowItWorks.tsx`**:
+línea conectora sutil desktop-only (`hidden md:block`) — una barra `bg-border` `absolute inset-x-0 top-11`
+detrás del grid (`relative z-10` en el `Stagger` la deja por encima); como las Card tienen fondo opaco, la
+línea sólo se ve en los huecos entre cards (efecto "conectando" los círculos numerados sin recortar nada);
+Stagger sobre las 3 cards. **`Differentiators.tsx`**: Stagger sobre las 4 features (icono en contenedor
+`bg-muted` redondeado, sin cambios de estructura, solo revelado). **`Testimonials.tsx`**: las 5 estrellas
+decorativas ahora van en un contenedor `role="img"` con `aria-label="Calificación {rating} de 5"` (reemplaza
+el `<p className="sr-only">` anterior — un `role="img"` SÍ acepta `aria-label`, a diferencia del `<span>`
+genérico que disparó axe en el paso 013); Stagger sobre las 3 cards. Las 4 secciones llevan `Reveal` en su
+`<h2>`. **e2e nuevo** (`e2e/content-sections.spec.ts`): `@smoke` SEC-04 exactamente 3 pasos (título+número
+×3, ni uno más); SEC-05 exactamente 4 `<h3>`; SEC-06 3 avatares (`role="img"` con iniciales) + calificación
+`role="img"` ×3 + "mismo seed→mismo avatar" verificado comparando la clase (color determinístico por hash)
+del avatar de Diego M. antes/después de un `reload()` (debe ser idéntica: función pura del seed, no random);
+SEC-07 accordion: 5 triggers, primero `aria-expanded=true`/resto `false`, click en otro abre ESE y cierra el
+default (single), teclado Enter/Espacio togglean, Tab avanza foco al siguiente trigger; `@a11y` reduced-motion
+click abre igual pero `animationName === "none"`; screenshots de las 4 secciones en 3 bp × 2 temas. **Checklist
+visual ok** (how-it-works/differentiators/testimonials/faq {mobile,tablet,desktop}×{dark,light}: conector
+visible solo en huecos desktop y ausente en mobile, iconos en contenedor redondeado, avatares+estrellas+cita,
+acordeón con chevron rotado en el abierto). **Verde:** lint 0, typecheck 0, check:tokens OK, check:content OK,
+`test:e2e:smoke` 28 passed, `test:a11y` 11 passed, `test:e2e` 42 passed. Deps: `@radix-ui/react-accordion`
+(única nueva; ya estaba en `package.json`/lockfile antes de este paso, solo se usa por primera vez acá).
+
 **Paso 013 completo:** **Catálogo destacado + VehicleCard final + barra de confianza** (SEC-02, SEC-03,
 CMP-13, ANM-02/03/10). Dos client leaves nuevos: **`Counter.tsx`** (ANM-10) anima 0→valor con
 `requestAnimationFrame` + easeOutCubic la primera vez que entra en viewport (`useInView` once), set
@@ -96,45 +130,13 @@ TS+JSX-aware, independiente de la versión de TS) — envuelto para descartar su
 vieja de eslint-scope; ESLint 10 espera `scopeManager.addGlobals`) y dejar que ESLint construya el
 suyo. Reglas: Next `core-web-vitals` (21) + `react-hooks` clásicas (rules-of-hooks/exhaustive-deps).
 Cero deps nuevas; 72 archivos linteados; reglas verificadas disparando sobre una violación. **Segundo
-hallazgo real (axe):** el badge "Disponible" (`bg-success/15 text-success`, 12px) en tema **light**
-tenía contraste 4.13 < 4.5 AA. Fix SÓLO en `tokens.css`: `--success` light `#0E7A46 → #0A6236`
-(contraste ≈5.5 sobre el tint; dark mantiene `#3CCB7F`). Verificado que `reservado`(4.52)/`vendido`(5.29)
-ya pasaban y que `anuncio`/`primary` (que compone sobre el atmosphere del Hero) NO lo marca axe — no
-se tocó `--primary` para no alterar los CTAs. **Arnés ampliado** (`e2e/qa-gate.spec.ts`, sin skips):
-paridad responsive `@smoke` (scrollWidth ≤ clientWidth en **320/390/768/1440/1920** para `/`,
-`/vehiculos` y detalle — cero scroll horizontal); axe `@a11y` en **ambos temas** sobre `/vehiculos`,
-detalle y **home con el menú mobile abierto** (foco atrapado en el diálogo Radix); y screenshots
-full-page de catálogo/detalle × 3 bp × 2 temas. **Checklist visual 100% ok** (52 screenshots revisados
-manualmente: Hero H1/subheadline/QuickSearch/CTA sin scroll a 1440; TrustBar 4 métricas 2×2→fila;
-FeaturedCatalog 7 cards grid 1/2/3 con estado/precio/año/km/transmisión; HowItWorks 3 pasos numerados;
-Differentiators 4 features; Testimonials 3 con avatar determinístico/estrellas/cita; Faq 5 preguntas;
-ContactCta título/subtítulo/form placeholder/WhatsApp; Footer 4 columnas + © 2026; /vehiculos contador
-12 = 12 cards y filtro por URL 12→8; detalle galería+ficha+relacionados). **Estado del arnés:** lint 0,
-typecheck 0, check:tokens OK, check:content OK, `test:e2e:smoke` **17 passed/0 skipped**, `test:a11y`
-**8 passed** (home dark/light + catálogo dark/light + detalle dark/light + home-menú dark/light, 0 serias),
-`test:e2e` completo 25 passed. Sin PENDIENTES CRÍTICOS. Nota (ya conocida del paso 10, fuera de scope):
-la ruta *totalmente* inexistente cae en el `__next_error__` genérico por falta de `src/app/layout.tsx`
-raíz — evaluar en QA 19/20. El overlay "N" flotante en algunos screenshots de sección es el indicador
-de `next dev`, no un elemento del sitio.
-
-**Paso 010 completo:** **rutas de catálogo y detalle, versión estructural** (SEC-09…12 + páginas
-auxiliares). `(frontend)/vehiculos/page.tsx` (SEC-09, RSC dinámica por `searchParams`): título
-TXT-090 + contador `catalogoContador(n)` TXT-091 (patrón `{n} vehículos disponibles`, `aria-live`);
-`FiltroGrupo` local (Marca/Estado/Transmisión, `catalogoFiltroLabels` nuevos) renderiza links que
-togglean su valor en la URL vía `buildToggleHref`/`toURLSearchParams` (multi-valor con
-`URLSearchParams.append`, sin client-state — el `FilterSidebar` real CMP-15 con fieldset/checkbox
-llega en 16); orden TXT-092 + `catalogoOrdenOpciones` (5 presets a `filterVehiculos`); vacío
-TXT-093 + botón TXT-093b; grid 1/2/3 col de `VehicleCard`. `(frontend)/vehiculos/[slug]/page.tsx`
-(SEC-10/11/12): `generateStaticParams` desde `getAllSlugs`, `notFound()` si `getVehiculoBySlug`
-no resuelve; galería estructural (imagen principal + thumbs estáticos, sin interacción — CMP-16
-real en 17); ficha con `dl` de specs (Marca/Año/Kilometraje TXT-095/Transmisión TXT-099f), botón
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
 ## Graphify
 
-- Última actualización (paso 013, `graphify . --update --code-only`): **578 nodos, 752 aristas,
-  48 comunidades** (6 archivos de código re-extraídos, 89 cacheados). `graphify-out/` está en
+- Última actualización (paso 014, `graphify . --update --code-only`): **589 nodos, 759 aristas,
+  51 comunidades** (6 archivos de código re-extraídos, 91 cacheados). `graphify-out/` está en
   `.gitignore` (no se commitea). Navegación: `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 ## Inventario Físico de Archivos
@@ -150,6 +152,8 @@ real en 17); ficha con `dl` de specs (Marca/Año/Kilometraje TXT-095/Transmisió
 - `data/strings.json`
 - `design-system/catalogoauto/MASTER.md`
 - `e2e/a11y.spec.ts`
+- `e2e/content-sections.spec.ts`
+- `e2e/featured.spec.ts`
 - `e2e/helpers.ts`
 - `e2e/hero.spec.ts`
 - `e2e/home.spec.ts`
@@ -208,10 +212,12 @@ real en 17); ficha con `dl` de specs (Marca/Año/Kilometraje TXT-095/Transmisió
 - `src/components/blocks/Reveal.tsx`
 - `src/components/blocks/Testimonials.tsx`
 - `src/components/blocks/TrustBar.tsx`
+- `src/components/ui/Accordion.tsx`
 - `src/components/ui/Avatar.tsx`
 - `src/components/ui/Badge.tsx`
 - `src/components/ui/Button.tsx`
 - `src/components/ui/Card.tsx`
+- `src/components/ui/Counter.tsx`
 - `src/components/ui/Field.tsx`
 - `src/components/ui/FooterShell.tsx`
 - `src/components/ui/Icon.tsx`
@@ -221,6 +227,7 @@ real en 17); ficha con `dl` de specs (Marca/Año/Kilometraje TXT-095/Transmisió
 - `src/components/ui/PriceTag.tsx`
 - `src/components/ui/QuickSearch.tsx`
 - `src/components/ui/Skeleton.tsx`
+- `src/components/ui/Stagger.tsx`
 - `src/components/ui/ThemeToggle.tsx`
 - `src/components/ui/VehicleCard.tsx`
 - `src/content/announcement.ts`

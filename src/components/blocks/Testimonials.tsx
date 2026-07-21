@@ -2,18 +2,25 @@ import { Star } from "lucide-react";
 import { testimonials, testimonialsTitulo } from "@/content/testimonials";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
+import { Reveal } from "@/components/blocks/Reveal";
+import { Stagger } from "@/components/ui/Stagger";
 import { cn } from "@/lib/utils";
 
 /* SEC-06 — Testimonios. Avatar determinístico por avatarSeed (CMP-10/AST-08),
-   estrellas decorativas + calificación anunciada por texto (sr-only). */
+   estrellas decorativas agrupadas en un `role="img"` con la calificación
+   como `aria-label` (rol imagen: aria-label sí es válido ahí, a diferencia
+   de un <span> genérico — ver nota CLAUDE.md paso 013). 3 col desktop /
+   apilado mobile, revelado escalonado. */
 export function Testimonials() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 md:px-8">
-      <h2 className="text-center text-h2 text-foreground">{testimonialsTitulo}</h2>
+      <Reveal>
+        <h2 className="text-center text-h2 text-foreground">{testimonialsTitulo}</h2>
+      </Reveal>
 
-      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+      <Stagger className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3" itemClassName="h-full">
         {testimonials.map((testimonial) => (
-          <Card key={testimonial.id} className="flex flex-col gap-4">
+          <Card key={testimonial.id} className="flex h-full flex-col gap-4">
             <div className="flex items-center gap-3">
               <Avatar seed={testimonial.avatarSeed} nombre={testimonial.nombre} />
               <div>
@@ -22,10 +29,15 @@ export function Testimonials() {
               </div>
             </div>
 
-            <div className="flex gap-0.5" aria-hidden="true">
+            <div
+              className="flex gap-0.5"
+              role="img"
+              aria-label={`Calificación ${testimonial.rating} de 5`}
+            >
               {Array.from({ length: 5 }, (_, i) => (
                 <Star
                   key={i}
+                  aria-hidden="true"
                   className={cn(
                     "h-4 w-4",
                     i < testimonial.rating ? "fill-primary text-primary" : "text-muted",
@@ -33,12 +45,11 @@ export function Testimonials() {
                 />
               ))}
             </div>
-            <p className="sr-only">Calificación: {testimonial.rating} de 5 estrellas</p>
 
             <p className="text-sm text-muted-foreground">&ldquo;{testimonial.texto}&rdquo;</p>
           </Card>
         ))}
-      </div>
+      </Stagger>
     </section>
   );
 }

@@ -1,0 +1,160 @@
+import { test, expect, type Page } from "@playwright/test";
+import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
+
+/**
+ * SEC-04 (Cómo funciona), SEC-05 (Diferenciales), SEC-06 (Testimonios),
+ * SEC-07 (FAQ con Accordion Radix CMP-05) — paso 14.
+ */
+
+function howItWorks(page: Page) {
+  return page.locator("section").filter({ hasText: "Comprar tu auto es simple" });
+}
+function differentiators(page: Page) {
+  return page.locator("section").filter({ hasText: "Por qué elegir Vértice" });
+}
+function testimonialsSection(page: Page) {
+  return page.locator("section").filter({ hasText: "Lo que dicen nuestros clientes" });
+}
+function faqSection(page: Page) {
+  return page.locator("section").filter({ hasText: "Preguntas frecuentes" });
+}
+
+test("@smoke SEC-04 exactamente 3 pasos numerados", async ({ page }) => {
+  const guard = expectNoConsoleErrors(page);
+  await page.goto("/", { waitUntil: "load" });
+
+  const section = howItWorks(page);
+  await expect(section.getByText("Busca y filtra")).toBeVisible();
+  await expect(section.getByText("Revisa la ficha")).toBeVisible();
+  await expect(section.getByText("Consulta por WhatsApp")).toBeVisible();
+
+  // 3 círculos numerados (1, 2, 3), ni uno más.
+  for (const n of ["1", "2", "3"]) {
+    await expect(section.getByText(n, { exact: true })).toHaveCount(1);
+  }
+
+  guard.assertClean();
+});
+
+test("@smoke SEC-05 exactamente 4 features", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+
+  const section = differentiators(page);
+  await expect(section.getByRole("heading", { level: 3 })).toHaveCount(4);
+  await expect(section.getByText("Stock siempre real")).toBeVisible();
+  await expect(section.getByText("Datos transparentes")).toBeVisible();
+  await expect(section.getByText("Atención directa")).toBeVisible();
+  await expect(section.getByText("Unidades verificadas")).toBeVisible();
+});
+
+test("@smoke SEC-06 3 testimonios con avatar determinístico", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+
+  const section = testimonialsSection(page);
+  const avatars = section.getByRole("img").filter({ hasText: /^[A-Z]{1,2}$/ });
+  await expect(avatars).toHaveCount(3);
+
+  await expect(section.getByText("Diego M.")).toBeVisible();
+  await expect(section.getByText("Sofía R.")).toBeVisible();
+  await expect(section.getByText("Carlos T.")).toBeVisible();
+
+  // Calificación anunciada por rol imagen (no un <span> genérico con aria-label).
+  await expect(section.getByRole("img", { name: "Calificación 5 de 5" })).toHaveCount(3);
+
+  // Mismo seed → mismo avatar: la clase (color determinístico por hash) no
+  // cambia entre renders/reloads — es una función pura del seed, no random.
+  const diegoAvatar = section
+    .locator('[aria-label="Diego M."]')
+    .first();
+  const classBefore = await diegoAvatar.getAttribute("class");
+  await page.reload({ waitUntil: "load" });
+  const classAfter = await testimonialsSection(page)
+    .locator('[aria-label="Diego M."]')
+    .first()
+    .getAttribute("class");
+  expect(classAfter).toBe(classBefore);
+});
+
+test("@smoke SEC-07 accordion: teclado, single collapsible y primero abierto", async ({
+  page,
+}) => {
+  const guard = expectNoConsoleErrors(page);
+  await page.goto("/", { waitUntil: "load" });
+
+  const section = faqSection(page);
+  await section.scrollIntoViewIfNeeded();
+
+  const triggers = section.getByRole("button");
+  await expect(triggers).toHaveCount(5);
+
+  // Primero abierto por defecto, el resto cerrados.
+  await expect(triggers.nth(0)).toHaveAttribute("aria-expanded", "true");
+  for (let i = 1; i < 5; i++) {
+    await expect(triggers.nth(i)).toHaveAttribute("aria-expanded", "false");
+  }
+
+  // Click en otro item: abre ese y CIERRA el default (single).
+  await triggers.nth(2).click();
+  await expect(triggers.nth(2)).toHaveAttribute("aria-expanded", "true");
+  await expect(triggers.nth(0)).toHaveAttribute("aria-expanded", "false");
+
+  // Teclado: foco + Enter/Espacio alternan expand/collapse.
+  await triggers.nth(2).focus();
+  await page.keyboard.press("Enter");
+  await expect(triggers.nth(2)).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Space");
+  await expect(triggers.nth(2)).toHaveAttribute("aria-expanded", "true");
+
+  // Tab navega al siguiente trigger.
+  await page.keyboard.press("Tab");
+  await expect(triggers.nth(3)).toBeFocused();
+
+  guard.assertClean();
+});
+
+test("@a11y FAQ accordion bajo reduced-motion expande sin animación de altura", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "load" });
+
+  const section = faqSection(page);
+  await section.scrollIntoViewIfNeeded();
+  const triggers = section.getByRole("button");
+  await triggers.nth(1).click();
+  await expect(triggers.nth(1)).toHaveAttribute("aria-expanded", "true");
+
+  const openContent = section.locator('[data-accordion-content][data-state="open"]').first();
+  const animationName = await openContent.evaluate((el) => getComputedStyle(el).animationName);
+  expect(animationName).toBe("none");
+});
+
+test("screenshots SEC-04/05/06/07 en 3 breakpoints × 2 temas", async ({ page }) => {
+  for (const tema of ["dark", "light"] as const) {
+    for (const bp of BREAKPOINTS) {
+      await page.setViewportSize({ width: bp.w, height: bp.h });
+      await page.goto("/", { waitUntil: "load" });
+      await setTheme(page, tema);
+
+      const how = howItWorks(page);
+      await how.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
+      await how.screenshot({ path: `shots/how-it-works-${bp.name}-${tema}.png` });
+
+      const diff = differentiators(page);
+      await diff.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
+      await diff.screenshot({ path: `shots/differentiators-${bp.name}-${tema}.png` });
+
+      const testi = testimonialsSection(page);
+      await testi.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
+      await testi.screenshot({ path: `shots/testimonials-${bp.name}-${tema}.png` });
+
+      const faq = faqSection(page);
+      await faq.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
+      await faq.screenshot({ path: `shots/faq-${bp.name}-${tema}.png` });
+    }
+  }
+});
