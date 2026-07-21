@@ -17,6 +17,10 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 005 completo:** **assets por código** (SVG/CSS deterministas, cero raster/stock/CDN — R2 mitigado).
+`src/lib/assets/` (todos RSC): `seed.ts` (hashSeed + iniciales compartidos), `Logo.tsx` (AST-01, chevron "V" + wordmark de `site.nombre`, `currentColor`), `HeroAtmosphere.tsx` (AST-02, radial grafito + grid en perspectiva con `var(--border)` + viñeta, `aria-hidden`), `VehicleRender.tsx` (AST-05 CLAVE: 5 siluetas laterales distinguibles sedan/suv/hatchback/pickup/coupe; `color` = DATO por atributo SVG `fill`; sheen metálico AST-06 recortado a la silueta; sombra de contacto + piso `var(--muted)`; `role="img"`+`aria-label`; viewBox 400×300 + width/height intrínsecos → CLS 0; seed varía rayos de llanta), `BrandLogo.tsx` (AST-07, wordmark neutro por seed, inicial en badge), `Avatar.tsx` (AST-08 = CMP-10 base, iniciales + bg de paleta de CLASES fijas por hashSeed).
+`src/app/(frontend)/icon.svg` (AST-03, isotipo → favicon de Next). Página dev `src/app/(frontend)/_dev/assets/page.tsx` (verifica todos los generadores). Verificado con render estático (react-dom/server + Playwright) en dark/light: autos legibles y cada carrocería distinguible. Typecheck 0; grep de tokens limpio (hex solo en atributos SVG de dato/pictóricos y en `icon.svg`, nunca en className).
+
 **Paso 004 completo:** modelo CNT-04 vehiculos (12 unidades) + CNT-12 leads (tipo + zod schemas) + helpers de consulta.
 `src/content/vehiculos.ts`: type Vehiculo con 12 items (7 destacados; 9 disponibles, 2 reservados, 2 vendidos).
 Galerías procedurales (3 items por auto, seed + carrocería + color + alt comentado TXT-094).
@@ -110,15 +114,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
   layout dentro del route group, dejando `(payload)` aislado para la Fase 2.
 - SKILLS FALTANTES: ninguna (este paso es de infraestructura, no declara skills de UI).
 - **Tailwind v4 (decisión 002)**: `tailwindcss@4` separó el plugin de PostCSS en
-  `@tailwindcss/postcss` (paquete aparte, obligatorio para procesar CSS con Next). Se instaló
-  fijado `@tailwindcss/postcss@4.3.3` + `postcss.config.mjs`. En v4 no existen las directivas
-  `@tailwind base/components/utilities`: `globals.css` usa `@import "tailwindcss"`. El mapeo
-  semántico se mantuvo en `tailwind.config.ts` (theme.extend) y se carga vía la at-rule
-  `@config "../../../tailwind.config.ts"` (modo compat v3 dentro de v4). Verificado: genera
-  `.bg-primary{background-color:var(--primary)}`, escala tipográfica y `text-h1-fluid` (clamp).
-  El autoprefixer va integrado en v4; `autoprefixer` queda instalado pero NO en el pipeline.
 - **Tokens sin `hsl()` (decisión 002)**: los valores en `tokens.css` son HEX, no canales HSL,
-  por eso en `tailwind.config.ts` se referencian con `var(--token)` directo (nunca
 - **Fuente self-hosted (decisión 002)**: Space Grotesk variable (400–700, OFL) descargada de
 - **Anti-FOUC (decisión 002, ajustada)**: `themeScript` (string estático) se renderiza como
 
@@ -126,6 +122,15 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
 - **Texto de UI no proveniente del guión (paso 003):** el título de FAQ `faqTitulo = "Preguntas frecuentes"`
 - El script `check:tokens` (`scripts/check-tokens.sh`) aún NO existe (lo crea el paso 07);
+- **Página dev de assets (paso 005):** `src/app/(frontend)/_dev/assets/page.tsx` vive en carpeta
+  privada `_dev/` (prefijo `_` = Next la excluye del routing): NO es una ruta pública, se inspecciona
+  manualmente. La verificación visual del paso se hizo con render estático (react-dom/server + esbuild
+  aliasando `@`→`src`) rasterizado por Playwright, porque el watcher del orquestador borra rutas
+  temporales fuera de la lista blanca. Reemplazar por uploads reales (AST-05/07/08) en Fase 2 sin
+  cambiar el shape `{alt}`.
+- **HeroAtmosphere — grid sutil (paso 005, OK por diseño):** el grid en perspectiva es intencionalmente
+  tenue (opacidad decreciente hacia el horizonte) para "no competir" con el contenido del hero; se
+  aprecia mejor en contenedores altos (el hero real del paso 12).
 
 ## 7. Estado del arnés de pruebas
 
@@ -135,10 +140,8 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 | Fecha | Prompt | Acción |
 |---|---|---|
 | *(+1 entradas anteriores omitidas por el orquestador para ahorrar tokens)* | | |
-| 2026-07-20 | 004 · content-vehiculos-helpers | Modelo CNT-04 vehiculos (12 unidades) en `src/content/vehiculos.ts` + CNT-12 leads (tipo + zod schemas) en `src/content/leads.ts`. Helpers en `src/lib/vehiculos.ts` (getAllVehiculos, getVehiculoBySlug, getDestacados, getRelacionados, filterVehiculos, getAllSlugs). Format en `src/lib/format.ts` (formatPrecio Intl es-MX, formatKm). Verificación: 12 vehículos, 7 destacados, 9 disponibles/2 reservados/2 vendidos. Galerías procedurales 3 items, comentarios TXT-094/096. Typecheck 0. |
-| 2026-07-20 | 003 · contenido-estatico | 11 módulos CNT creados en `src/content/`. Tipos modelan colecciones Payload 1:1. Barrel export. Nota: faqTitulo ("Preguntas frecuentes") sin TXT. Typecheck 0. |
-| Fecha | Prompt | Nodos | Aristas | Comunidades |
 |---|---|---|---|---|
+| 2026-07-20 | 005 | assets por código (Logo, HeroAtmosphere, VehicleRender, BrandLogo, Avatar, icon.svg + _dev/assets) | 410 | 518 |
 | 2026-07-20 | 004 | — | — | — |
 | 2026-07-20 | 003 | 345 | 468 | 23 |
 | 2026-07-20 | 001 | 313 | 434 | 20 |
@@ -147,6 +150,8 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
 ## Graphify
 
+- **Paso 005:** `graphify . --update --code-only` → **410 nodos, 518 aristas, 39 comunidades**
+  (6 archivos de código re-extraídos: los generadores de `src/lib/assets/` + `seed.ts`).
 
 
 
@@ -205,6 +210,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - `src/content/features.ts`
 - `src/content/hero.ts`
 - `src/content/index.ts`
+- `src/content/leads.ts`
 - `src/content/legal.ts`
 - `src/content/marcas.ts`
 - `src/content/nav.ts`
@@ -213,7 +219,9 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - `src/content/steps.ts`
 - `src/content/testimonials.ts`
 - `src/content/vehiculos.ts`
-- `src/content/leads.ts`
+- `src/lib/assets/HeroAtmosphere.tsx`
+- `src/lib/assets/Logo.tsx`
+- `src/lib/assets/seed.ts`
 - `src/lib/fonts.ts`
 - `src/lib/format.ts`
 - `src/lib/theme-script.ts`
