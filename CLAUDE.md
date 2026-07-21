@@ -17,6 +17,26 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 006 completo:** **librería UI base** (7 canónicos) en `src/components/ui/`, todos RSC
+(sin `'use client'`; el único client actual sigue siendo `ThemeToggle.tsx`, preexistente).
+`Button.tsx` (CMP-01: variant primary/secondary/ghost, size sm(h-9)/base(h-11)/lg(h-12),
+loading con `Loader2` + `aria-busy`, disabled, `asChild` vía `@radix-ui/react-slot` para
+renderizar como `<a>`/`Link`; 4 estados con `focus-visible:ring-2` + `active:scale-[0.98]`).
+`Badge.tsx` (CMP-02: disponible/reservado/vendido/anuncio/neutro — punto de color aria-hidden
++ texto SIEMPRE, nunca solo color; `vendido` usa `bg-muted text-neutral-status`). `Field.tsx`
+(CMP-03: un componente cubre text/tel/email/textarea/checkbox vía prop `type`; error con
+`role="alert"` + `aria-invalid` + `aria-describedby` enlazado a hint/error). `Skeleton.tsx`
+(CMP-06: variant card/text/image, `animate-pulse bg-muted`, `aria-hidden`). `Avatar.tsx`
+(CMP-10: re-export delgado de `src/lib/assets/Avatar` AST-08, sin lógica propia). `Card.tsx`
+(CMP-12: + `CardHeader`/`CardBody`/`CardFooter`, `padding` sm(p-4)/base(p-6), `interactive`
+→ `hover:shadow-md`). `PriceTag.tsx` (CMP-19: `formatPrecio` + `tabular-nums`,
+`aria-label="Precio: …"`). Kitchen-sink en `src/app/(frontend)/_dev/ui/page.tsx` (carpeta
+`_dev/` = private folder de Next, NO es una ruta pública ni navegable por HTTP — se verificó
+por render estático con `react-dom/server`, no por `curl`/browser). Dependencia nueva:
+`@radix-ui/react-slot@1.3.0` (exacta, ver §5). Typecheck 0; grep de tokens limpio (sin hex en
+className, sin `style=`, único valor entre corchetes es `scale-[0.98]` — unitless, exigido
+por el contrato del paso, no es un valor arbitrario con unidad).
+
 **Paso 005 completo:** **assets por código** (SVG/CSS deterministas, cero raster/stock/CDN — R2 mitigado).
 `src/lib/assets/` (todos RSC): `seed.ts` (hashSeed + iniciales compartidos), `Logo.tsx` (AST-01, chevron "V" + wordmark de `site.nombre`, `currentColor`), `HeroAtmosphere.tsx` (AST-02, radial grafito + grid en perspectiva con `var(--border)` + viñeta, `aria-hidden`), `VehicleRender.tsx` (AST-05 CLAVE: 5 siluetas laterales distinguibles sedan/suv/hatchback/pickup/coupe; `color` = DATO por atributo SVG `fill`; sheen metálico AST-06 recortado a la silueta; sombra de contacto + piso `var(--muted)`; `role="img"`+`aria-label`; viewBox 400×300 + width/height intrínsecos → CLS 0; seed varía rayos de llanta), `BrandLogo.tsx` (AST-07, wordmark neutro por seed, inicial en badge), `Avatar.tsx` (AST-08 = CMP-10 base, iniciales + bg de paleta de CLASES fijas por hashSeed).
 `src/app/(frontend)/icon.svg` (AST-03, isotipo → favicon de Next). Página dev `src/app/(frontend)/_dev/assets/page.tsx` (verifica todos los generadores). Verificado con render estático (react-dom/server + Playwright) en dark/light: autos legibles y cada carrocería distinguible. Typecheck 0; grep de tokens limpio (hex solo en atributos SVG de dato/pictóricos y en `icon.svg`, nunca en className).
@@ -72,6 +92,7 @@ Paso 001: proyecto instalable y ejecutable. `npm run dev` responde 200 en `/`;
 | @axe-core/playwright | 4.12.1 | devDep |
 | @lhci/cli | 0.15.1 | devDep |
 | tsx | 4.23.1 | devDep |
+| @radix-ui/react-slot | 1.3.0 | dep (añadido en 006, único dep nuevo del paso — sólo para `Button asChild`) |
 
 Node local: v22.23.1 (≥ 18.18 ✓). 12 scripts definidos en `package.json` según el
 contrato del pipeline (`dev/build/start/lint/typecheck/test:e2e/test:e2e:smoke/
@@ -114,6 +135,16 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - **Tokens sin `hsl()` (decisión 002)**: los valores en `tokens.css` son HEX, no canales HSL,
 - **Fuente self-hosted (decisión 002)**: Space Grotesk variable (400–700, OFL) descargada de
 - **Anti-FOUC (decisión 002, ajustada)**: `themeScript` (string estático) se renderiza como
+- **`npm run lint` roto (pre-existente, no causado por 006)**: `next lint` ya no existe como
+  subcomando en Next 16.2.10 (`next --help` no lo lista) y nunca se generó `eslint.config.*`;
+  falla igual en el commit previo a este paso (confirmado con `git stash`). No se intentó
+  arreglar en 006 (fuera de la lista blanca del paso); paso 07 (arnés de verificación) debería
+  resolverlo o reemplazar el script `lint` del `package.json`. Mientras tanto el gate real de
+  este paso fue `typecheck` + grep manual de tokens + render con `react-dom/server`.
+- **`_dev/` es carpeta privada de Next (decisión 006)**: prefijo `_` opta la carpeta fuera del
+  routing de App Router; `_dev/assets` y `_dev/ui` NO son rutas HTTP (dan 404 en `next dev`,
+  esperado). Se verifican importando los componentes directamente y renderizando con
+  `react-dom/server`, no navegando a la URL.
 
 ## 6. Notas de diseño y pendientes / próximos pasos
 
@@ -130,6 +161,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 | Fecha | Prompt | Acción |
 |---|---|---|
 | *(+2 entradas anteriores omitidas por el orquestador para ahorrar tokens)* | | |
+| 2026-07-20 | 006 | librería UI base (Button, Badge, Field, Skeleton, Avatar, Card, PriceTag + _dev/ui) | — | — |
 | 2026-07-20 | 005 | assets por código (Logo, HeroAtmosphere, VehicleRender, BrandLogo, Avatar, icon.svg + _dev/assets) | 410 | 518 |
 | 2026-07-20 | 004 | — | — | — |
 | 2026-07-20 | 003 | 345 | 468 | 23 |
@@ -139,6 +171,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
 ## Graphify
 
+- **Paso 006:** `graphify . --update --code-only` → **448 nodos, 565 aristas, 38 comunidades**
 - **Paso 005:** `graphify . --update --code-only` → **410 nodos, 518 aristas, 39 comunidades**
 
 
@@ -186,11 +219,20 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - `public/fonts/OFL.txt`
 - `public/fonts/space-grotesk-latin-ext-wght-normal.woff2`
 - `public/fonts/space-grotesk-latin-wght-normal.woff2`
+- `src/app/(frontend)/_dev/assets/page.tsx`
+- `src/app/(frontend)/_dev/ui/page.tsx`
 - `src/app/(frontend)/globals.css`
 - `src/app/(frontend)/icon.svg`
 - `src/app/(frontend)/layout.tsx`
 - `src/app/(frontend)/page.tsx`
 - `src/app/(frontend)/tokens.css`
+- `src/components/ui/Avatar.tsx`
+- `src/components/ui/Badge.tsx`
+- `src/components/ui/Button.tsx`
+- `src/components/ui/Card.tsx`
+- `src/components/ui/Field.tsx`
+- `src/components/ui/PriceTag.tsx`
+- `src/components/ui/Skeleton.tsx`
 - `src/components/ui/ThemeToggle.tsx`
 - `src/content/announcement.ts`
 - `src/content/faq.ts`
