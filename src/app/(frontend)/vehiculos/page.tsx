@@ -23,6 +23,15 @@ function toArray(value: string | string[] | undefined): string[] {
   return Array.isArray(value) ? value : [value];
 }
 
+/* Parsea un parámetro numérico de rango (anioMin/anioMax/precioMin/precioMax)
+   provenientes del QuickSearch (CMP-14). Ignora valores vacíos o no numéricos. */
+function toNumber(value: string | string[] | undefined): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === undefined || raw === "") return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 function toURLSearchParams(sp: SearchParamsRecord): URLSearchParams {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(sp)) {
@@ -114,11 +123,21 @@ export default async function VehiculosPage({
   const estadoSel = toArray(sp.estado);
   const transmisionSel = toArray(sp.transmision);
   const orden = typeof sp.orden === "string" ? sp.orden : undefined;
+  // Rangos de año/precio del QuickSearch (CMP-14). El FilterSidebar visual con
+  // estos controles llega en el prompt 16; acá se honran los params de la URL.
+  const anioMin = toNumber(sp.anioMin);
+  const anioMax = toNumber(sp.anioMax);
+  const precioMin = toNumber(sp.precioMin);
+  const precioMax = toNumber(sp.precioMax);
 
   const resultados = filterVehiculos({
     ...(marcaSel.length > 0 ? { marca: marcaSel } : {}),
     ...(estadoSel.length > 0 ? { estado: estadoSel } : {}),
     ...(transmisionSel.length > 0 ? { transmision: transmisionSel } : {}),
+    ...(anioMin !== undefined ? { anioMin } : {}),
+    ...(anioMax !== undefined ? { anioMax } : {}),
+    ...(precioMin !== undefined ? { precioMin } : {}),
+    ...(precioMax !== undefined ? { precioMax } : {}),
     ...(orden ? { orden } : {}),
   });
 

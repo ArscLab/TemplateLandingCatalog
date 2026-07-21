@@ -17,6 +17,44 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 012 completo:** **Hero skin final + QuickSearch funcional** (SEC-01, CMP-14, ANM-01). Empieza el
+skin. **Base de motion** nueva: `src/lib/motion.ts` (presets spring `reveal` {120/20}, `cardHover`
+{300/24}, `modalMenu` {260/30/1} — módulo plano importable por server/client) + `revealVariants(reduced)`
+(bajo prefers-reduced-motion el estado oculto NO desplaza, y:0). `src/components/blocks/Reveal.tsx`
+(`'use client'`, hoja): wrapper Framer reutilizable que revela al entrar en viewport (`whileInView`,
+`once`, opacity 0→1 + translateY 16→0, SOLO transform/opacity), respeta `useReducedMotion()`; lleva
+`data-reveal` para tests. **`QuickSearch.tsx`** (CMP-14, `'use client'`, hoja): 3 selects (Marca CNT-05
++ "Todas", rango de Año, rango de Precio) + botón `Buscar`; `onSubmit` (Enter o click) construye la
+query con `URLSearchParams` (marca, anioMin/anioMax, precioMin/precioMax), dispara `trackEvent('search_submit',
+{marca,anio,precio})` y navega con `useRouter().push('/vehiculos?...')`; permite enviar vacío ("ver
+todo"→`/vehiculos`); 4 estados por control (hover/focus-visible/active/disabled). Los rangos viven en
+`hero.ts` como datos CMS-Ready (`quickSearchAnioRangos`/`quickSearchPrecioRangos` con `{value,label,
+anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — bajo ≤250000, medio
+250001-350000, alto ≥350001; 2022+/2020-2021/2018-2019/≤2017) + placeholders neutros (marca/anio/precio
+Placeholder, TXT-009c…e). **`Hero.tsx`** (RSC, actualizado): `HeroAtmosphere` de fondo, badge desde
+`announcement` si `activo`, H1 `text-h1-fluid` (clamp display) `text-balance`, subheadline `text-lg`,
+CTAs (un solo primary "Ver catálogo"→/vehiculos + secundario "Cómo funciona"→#como-funciona),
+`QuickSearch`, `VehicleRender` grande a la derecha; contenido envuelto en `Reveal` (col texto + render
+con delay 0.1). Above-the-fold verificado a 1440×900. **Cableo necesario fuera de la lista blanca
+estricta (honesto):** `vehiculos/page.tsx` ahora parsea `anioMin/anioMax/precioMin/precioMax` de la URL
+(helper `toNumber`) y los pasa a `filterVehiculos` (que ya los soportaba) — sin esto el catálogo
+ignoraría los rangos del QuickSearch; el FilterSidebar visual con estos controles (CMP-15) llega en 16.
+**Regresión de arnés encontrada y corregida:** el `test:a11y` de home fallaba (3 tests, color-contrast
+serio, p.ej. botón `bg-primary` medido como `#873c1e` contraste 2.49) — **falso positivo**: axe corría
+DURANTE el reveal, con el wrapper a opacidad intermedia, y mide colores compuestos. Fix en el arnés
+(`helpers.ts checkA11y`): `waitForTimeout(700)` para asentar animaciones antes de `analyze()` — mide el
+estado final visible (que sí es AA); no se tocó ningún color. **e2e ampliado** (`e2e/hero.spec.ts`):
+`@smoke` Hero above-the-fold a 1440×900 (H1+subhead+3 combobox+CTA con bounding box dentro del
+viewport), `@smoke` submit del QuickSearch (Marca=toyota/Año=2020-2021/Precio=medio →
+`marca=toyota&anioMin=2020&anioMax=2021&precioMin=250001&precioMax=350000`, contador==cards y <12),
+`@smoke` submit vacío→`/vehiculos` sin params, `@a11y` reveal respeta reduced-motion (transform sin ty
+residual), y screenshots Hero (viewport above-the-fold) en 3 bp × 2 temas. **Checklist visual ok**
+(hero-{mobile,tablet,desktop}×{dark,light}: badge+H1 display+subhead+CTAs+buscador horizontal con ícono;
+render grande sobre atmosphere; mobile apila Marca full/[Año|Precio]/Buscar full; reveal nítido tras
+asentar). **Verde:** lint 0, typecheck 0, check:tokens OK, check:content OK, `test:e2e:smoke` 20 passed,
+`test:a11y` 9 passed (home dark/light + catálogo + detalle + home-menú + reveal-reduced-motion, 0
+serias), `test:e2e` 30 passed. Cero deps nuevas.
+
 **Paso 011 completo:** **QA GATE del esqueleto navegable** (regresión, sin features nuevas). Esqueleto
 verificado sólido antes del skin (12-15): shell + home (8 SEC) + catálogo/detalle/auxiliares.
 **Regresión real encontrada y corregida (bloqueaba el gate):** `npm run lint` fallaba (`next lint`
@@ -103,48 +141,13 @@ typecheck 0, check:tokens OK, check:content OK, `test:e2e` 15 passed/0 skipped, 
 skin final y animaciones ANM-xx llegan en 12-15). 8 bloques nuevos en `src/components/blocks/`,
 todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-01: Badge+H1+subheadline
 + CTA primario `/vehiculos` y secundario `#como-funciona`; QuickSearch placeholder de 3 `<select>`
-nativos —Marca/Año/Precio, labels nuevos `quickSearchLabels` en `hero.ts`, TXT-006/008/009/009b— +
-botón `type="button"` sin submit real (CMP-14 funcional en 12); `VehicleRender` del destacado
-—`getVehiculoBySlug(hero.vehiculoDestacadoSlug)`— sobre `HeroAtmosphere`; grid 1 col mobile /
-12 col md+ con texto en col-span-7 y render en col-span-5, sin ratios arbitrarios). `TrustBar.tsx`
-(SEC-02: grid 2×2 mobile → 4 col `sm:divide-x` desde tablet; valor final directo, sin contador aún).
-`FeaturedCatalog.tsx` (SEC-03: título+link nuevos en `vehiculos.ts` —`catalogoDestacadoTitulo/Link/
-Vacio`, TXT-020/021/022—; chips "Todos"/"Disponibles"/marcas con `Button` `type="button"` no
-funcionales aún; grid 1/2/3 col de `getDestacados()` —7 unidades— vía `VehicleCard`). `HowItWorks.tsx`
-(SEC-04, `id="como-funciona"`: `steps.titulo` + 3 `Card` numeradas con `Icon` dinámico). `Differentiators.tsx`
-(SEC-05: `featuresTitulo` + 4 features, icono en contenedor `bg-muted`). `Testimonials.tsx` (SEC-06:
-título nuevo `testimonialsTitulo` en `testimonials.ts` + 3 `Avatar`/estrellas Star con calificación
-`sr-only`). `Faq.tsx` (SEC-07: `<details>/<summary>` nativos —foco/teclado/aria-expanded del navegador—,
-primer item abierto; Accordion real CMP-05 en 14). `ContactCta.tsx` (SEC-08, `id="contacto"`: título/
-subtítulo/alternativa WhatsApp nuevos en `leads.ts` —TXT-070/071/072— + placeholder de `Field`
-—labels nuevos `frmLabel*`/`frmBotonContacto`, TXT-073/075/077/079/085/089— con botón `type="button"`
-SIN submit —Server Action FRM-01 real en 15—). Ancla `#tasacion` = `<div>` `sr-only` placeholder
-(SEC-09/FRM-02 viven en footer/nav, sin sección dedicada en home). Nuevos: `ui/Icon.tsx` (whitelist
-de 14 iconos lucide con import estático — jamás `import()` dinámico por string — fallback a `Car`
-ante nombre desconocido) y `ui/VehicleCard.tsx` (CMP-13 mínimo: media+badge de estado superpuesto+
-modelo/año+km·transmisión+`PriceTag`; toda la card es un `<a>` a `/vehiculos/[slug]`; usa `estadoLabels`/
-`transmisionLabels` nuevos en `vehiculos.ts`, TXT-099c/d/e/g/h). `page.tsx` reemplaza por completo
-la página temporal de swatches del paso 02. Cero deps nuevas. Verificado visualmente con Playwright
-en 390/768/1440 × dark/light: sin scroll horizontal en ningún breakpoint, 8 secciones con contenido
-real, jerarquía correcta. E2E: nuevo `e2e/home.spec.ts` (@smoke: 8 secciones por TXT clave —002/020/
-030/040/070—, anclas `#como-funciona`/`#tasacion`/`#contacto`, ≥6 cards a `/vehiculos/`; screenshots
-por sección × 3bp en dark). Verde: typecheck 0, check:tokens OK, check:content OK (matches subieron,
-PENDING podado de los IDs recién agregados —006/020/021/022/070/071/072/077/085/089/099g—), test:e2e
-8 passed/5 skipped (rutas de 10/11), test:a11y 2 passed (dark+light, 0 serias). Pendiente explícito:
-skin final (bordes/sombras/motion ANM-01..11), QuickSearch/chips/filtros funcionales, Accordion real,
-formularios con Server Action — todo en 12-15.
-
-**Paso 008 completo:** **shell del sitio** (chrome) montado en el layout raíz con skip-link y
-landmarks (`header`/`nav`/`main#main`/`footer`). `ThemeToggle.tsx` (CMP-11, reescrito, client):
-botón-ícono Sun/Moon 44px, `aria-label="Cambiar tema"` (TXT-137) + `aria-pressed`, conmuta
-`data-theme` en `<html>`, persiste en `localStorage('theme')` y NO reaplica en efecto tardío
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
 ## Graphify
 
-- Última actualización (paso 011, `graphify . --update --code-only`): **555 nodos, 727 aristas,
-  45 comunidades** (3 archivos de código re-extraídos, 85 cacheados). `graphify-out/` está en
+- Última actualización (paso 012, `graphify . --update --code-only`): **567 nodos, 744 aristas,
+  47 comunidades** (8 archivos de código re-extraídos, 84 cacheados). `graphify-out/` está en
   `.gitignore` (no se commitea). Navegación: `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 ## Inventario Físico de Archivos
@@ -162,8 +165,10 @@ botón-ícono Sun/Moon 44px, `aria-label="Cambiar tema"` (TXT-137) + `aria-press
 - `e2e/a11y.spec.ts`
 - `e2e/helpers.ts`
 - `e2e/home.spec.ts`
+- `e2e/qa-gate.spec.ts`
 - `e2e/shell.spec.ts`
 - `e2e/smoke.spec.ts`
+- `eslint.config.mjs`
 - `historial_prompts.md`
 - `idea.md`
 - `lighthouserc.js`

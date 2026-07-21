@@ -91,6 +91,11 @@ export async function shot(
  * Excluye las páginas de desarrollo (`_dev/`): el objetivo real es el sitio.
  */
 export async function checkA11y(page: Page) {
+  // Deja asentar animaciones de entrada (ANM-01 Reveal, spring del drawer): axe
+  // mide contraste sobre colores COMPUESTOS, y un wrapper a opacidad intermedia
+  // reporta falsos positivos de contraste. Medimos el estado final visible.
+  await page.waitForTimeout(700);
+
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
