@@ -41,13 +41,16 @@ agregados (090-093b/098/099/099b/100/100b/105-109). **Bug real encontrado y corr
 dispara el `HTTPAccessFallbackBoundary` de Next 16 como render diferido al cliente — el script
 anti-FOUC como *texto hijo* de `<script>` (`<script>{themeScript}</script>`) sólo lo ejecuta el
 parser HTML del navegador en el primer parseo, no React al reconciliar esa rama; quedaba
-`data-theme` sin fijar en `not-found.tsx`/`error.tsx`. Fix: `<script dangerouslySetInnerHTML=
-{{__html: themeScript}} />` (`themeScript` es constante estática sin input de usuario — excluido
-del grep de `check:tokens` por nombre, sin necesitar DOMPurify) + fallback defensivo en
-`tokens.css`: los tokens de color ahora viven también en `:root` (mismos valores que
-`[data-theme="dark"]`, tema principal del LDD) para que la página nunca quede sin colores
-resueltos si el script no corrió a tiempo; `[data-theme="dark"|"light"]` siguen pisando `:root`
-sin cambio de comportamiento en el resto del sitio. **Límite conocido, fuera de este paso:** una
+`data-theme` sin fijar en `not-found.tsx`/`error.tsx` y, como `tokens.css` sólo definía colores bajo
+`[data-theme="…"]`, la página quedaba sin ningún color resuelto (no sólo con el tema "equivocado").
+Se probó primero `dangerouslySetInnerHTML` para forzar la ejecución del script, pero el orquestador
+lo marcó como violación de ARQUITECTURA.md (exige sanitizar con DOMPurify, que no aplica a JS
+inline) — y además NO arreglaba el warning de React en ese boundary, así que se revirtió a texto
+hijo (el sink correcto según la regla). El fix real es sólo en `tokens.css`: los tokens de color
+ahora viven también en `:root` (mismos valores que `[data-theme="dark"]`, tema principal del LDD)
+para que la página nunca quede sin colores resueltos si el script no corrió a tiempo;
+`[data-theme="dark"|"light"]` siguen pisando `:root` sin cambio de comportamiento en el resto del
+sitio. **Límite conocido, fuera de este paso:** una
 ruta *totalmente* inexistente (sin match con ningún segmento, p.ej. `/typo-random`) cae en el
 `__next_error__` genérico de Next (sin CSS/tema) porque el proyecto no tiene `src/app/layout.tsx`
 raíz — sólo `(frontend)/layout.tsx` — y Next 16 sin el flag experimental `globalNotFound` no puede
@@ -105,61 +108,6 @@ botón-ícono Sun/Moon 44px, `aria-label="Cambiar tema"` (TXT-137) + `aria-press
 (el anti-FOUC del paso 02 ya fijó el tema; el efecto sólo LEE para sincronizar el ícono);
 dispara `trackEvent('theme_toggle',{tema})`. `NavShell.tsx` (CMP-07, RSC): resuelve `nav`/`site`/
 `buildWhatsappUrl` en server y delega a la hoja client `NavScroll.tsx` (único límite de cliente
-del navbar): `useScrolled(8)` aplica `bg-background/80 backdrop-blur border-b border-border` al
-scrollear (transparente arriba), `sticky top-0 z-sticky`, `usePathname` marca `aria-current="page"`
-en el link activo (sólo items sin hash), `<nav aria-label="Navegación">` (TXT-140), CTA WhatsApp
-(Button asChild `<a>` a wa.me), ThemeToggle y hamburguesa `<md`. `MobileMenu.tsx` (CMP-08, client):
-drawer sobre **Radix Dialog** (focus trap + Esc + cierre por overlay los da Radix) animado con
-spring de Framer (ANM-04: translateX 100%→0) vía `forceMount`+`AnimatePresence` (anima también la
-salida); trigger `aria-label="Abrir menú"` (TXT-138) + `aria-expanded`, `Dialog.Close`
-`aria-label="Cerrar menú"` (TXT-139), `Dialog.Title` con Logo, `aria-describedby={undefined}` para
-no emitir warning de descripción; links cierran el panel al navegar. `FooterShell.tsx` (CMP-09 /
-SEC-13, RSC): `<footer>` 4 columnas (marca+claim TXT-101 / navegación / legal / contacto con
-dirección TXT-102, horarios TXT-103, email `mailto`, teléfono `tel`, WhatsApp); barra inferior con
-copyright TXT-104 compuesto en render — año por `new Date().getFullYear()` en **server** (sin
-mismatch de hidratación) — + links legales. `src/lib/analytics.ts` (`trackEvent`: no-op si no hay
-`ANALYTICS_ID` —siempre en cliente, sin `NEXT_PUBLIC_`—; con ID empuja a `dataLayer`). `src/lib/
-whatsapp.ts` (`buildWhatsappUrl`: reemplaza `{modelo}`/`{id}`, limpia `(ID )` y espacios sobrantes
-para consultas genéricas, `encodeURIComponent`). Aria-labels TXT-137/138/139/140 son inline por
-diseño (siguen justificados como PENDING en check-content, sin texto verbatim en content → sin
-stale). `page.tsx` temporal: su `<main>` pasó a `<div>` (el landmark `main` ahora lo aporta el
-layout; se reemplaza por el Home real en 09). E2E ampliado: `smoke.spec.ts` (cada ruta ready asserta
-navbar `aria-label="Navegación"` exact + copyright `© {año}`); nuevo `shell.spec.ts` (@smoke: toggle
-persiste tras reload SIN `setTheme` —su addInitScript pisaría localStorage—; menú mobile abre/cierra
-por Esc y overlay; screenshots navbar/footer 3bp×2temas). Verde: typecheck 0, check:tokens OK,
-check:content OK (71/135, 137-140 justificados), test:e2e:smoke 4 passed/5 skipped, test:a11y 2 passed
-(dark+light, 0 serias). Dep nueva: `@radix-ui/react-dialog@1.1.20` (exacta, ver §5). Nota: el script
-`npm run lint` (`next lint`) quedó sin efecto desde el setup —`next lint` fue removido en Next 16—;
-el gate real de estilo/arquitectura es `check:tokens` (verde).
-
-**Paso 007 completo:** **arnés de verificación** (Playwright + check:content + check:tokens + LHCI).
-`playwright.config.ts` (solo Chromium en ciclo; Firefox/WebKit reservados para QA integral 19/20;
-baseURL `http://localhost:3000`, `webServer: npm run dev` con `reuseExistingServer:!CI`, `trace:on-first-retry`).
-`e2e/helpers.ts`: `BREAKPOINTS` (mobile 390/tablet 768/desktop 1440), `expectNoConsoleErrors(page)`
-(colecta console.error + pageerror + requestfailed → `assertClean()`; ignora `net::ERR_ABORTED`),
-`setTheme` (localStorage `theme` + reload, verifica `data-theme`), `shot` (`shots/{sec}-{bp}-{tema}.png`
-fullPage), `checkA11y` (AxeBuilder wcag2a/2aa/21a/21aa, falla ante serious/critical). `e2e/smoke.spec.ts`
-(@smoke: tabla de rutas con flag `ready`; hoy solo `/` activa, las 5 restantes `test.skip` hasta prompts
-09/10; cada ruta: status ok + sin errores de consola + screenshot desktop/dark). `e2e/a11y.spec.ts`
-(@a11y: axe en `/` en dark y light). `scripts/check-content.ts` (lee `data/strings.json` verbatim del LDD
-—135 entradas— y verifica presencia textual en `src/content/*.ts`; matching tolerante a comillas/escapes
-y a placeholders `{…}` por fragmentos; `PENDING` justifica 64 IDs aún no en content —forms/SEO/shell/
-detalle/errores de prompts futuros, o compuestos en render— y falla solo ante faltantes injustificados).
-`scripts/check-tokens.sh` (8 greps: hex en className, arbitrarios con unidad, style inline literal,
-font-family fuera de tokens/fonts, secretos NEXT_PUBLIC_, fetch `/api` interno, dangerouslySetInnerHTML
-sin sanitizar, Google Fonts CDN; excluye `src/lib/assets/`, `tokens.css`, `globals.css`). `lighthouserc.js`
-(budgets §10 perf≥.90/a11y≥.95/bp≥.95/seo≥.95 contra build+start; corre en prompts 19/21).
-Verde: typecheck 0, `check:tokens` OK, `check:content` OK (71/135, resto justificado), `test:e2e` 3 passed
-/ 5 skipped. Regresión probada: un `console.error` en el navegador rompe el smoke (exit 1) y se revirtió.
-
-**Paso 006 completo:** **librería UI base** (7 canónicos) en `src/components/ui/`, todos RSC
-(sin `'use client'`; el único client actual sigue siendo `ThemeToggle.tsx`, preexistente).
-
-## Graphify
-
-Grafo de código actualizado tras el paso 010 (`graphify . --update --code-only`):
-**549 nodos, 723 aristas, 43 comunidades** (`graphify-out/graph.json`). Navegá dependencias
-con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -217,16 +165,11 @@ con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 - `scripts/check-tokens.sh`
 - `src/app/(frontend)/error.tsx`
 - `src/app/(frontend)/globals.css`
-- `src/app/(frontend)/gracias/page.tsx`
 - `src/app/(frontend)/icon.svg`
 - `src/app/(frontend)/layout.tsx`
 - `src/app/(frontend)/not-found.tsx`
 - `src/app/(frontend)/page.tsx`
-- `src/app/(frontend)/privacidad/page.tsx`
-- `src/app/(frontend)/terminos/page.tsx`
 - `src/app/(frontend)/tokens.css`
-- `src/app/(frontend)/vehiculos/[slug]/page.tsx`
-- `src/app/(frontend)/vehiculos/page.tsx`
 - `src/components/blocks/ContactCta.tsx`
 - `src/components/blocks/Differentiators.tsx`
 - `src/components/blocks/Faq.tsx`
