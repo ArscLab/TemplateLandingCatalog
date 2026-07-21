@@ -11,3 +11,4 @@ export * from "./announcement";
 export * from "./legal";
 export * from "./vehiculos";
 export * from "./leads";
+export * from "./errors";

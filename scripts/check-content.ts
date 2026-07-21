@@ -57,29 +57,8 @@ const PENDING: Record<string, string> = {
   "TXT-088": "formularios (prompt 15)",
   "TXT-089b": "formularios (prompt 15)",
   "TXT-089e": "formularios (prompt 15)",
-  // Catálogo + filtros (prompt 16).
-  "TXT-090": "SEC-09 catálogo (prompt 16)",
-  "TXT-091": "SEC-09 contador (prompt 16)",
-  "TXT-092": "SEC-09 orden (prompt 16)",
-  "TXT-093": "SEC-09 estado vacío (prompt 16)",
-  "TXT-093b": "FilterSidebar (prompt 16)",
-  // Detalle del vehículo: CTA WhatsApp y relacionados (prompt 17).
-  // (Kilometraje/Transmisión/Manual y los estados Disponible/Reservado/Vendido
-  //  ya aparecen como texto —labels de campo, valores enum— en src/content.)
-  "TXT-098": "detalle CTA WhatsApp (prompt 17)",
-  "TXT-099": "detalle CTA vendido (prompt 17)",
-  "TXT-099b": "SEC-12 relacionados (prompt 17)",
-  // Error boundary y 404 (prompt 10/11).
-  "TXT-100": "error boundary (prompt 10/11)",
-  "TXT-100b": "error boundary / 404 CTA (prompt 10/11)",
-  "TXT-105": "404 (prompt 10/11)",
-  "TXT-106": "404 (prompt 10/11)",
   // Footer compuesto: horarios/dirección viven en site.ts; copyright se compone en render.
   "TXT-104": "footer copyright compuesto con {año} en render (prompt 08)",
-  // Página de gracias (prompt 15).
-  "TXT-107": "página /gracias (prompt 15)",
-  "TXT-108": "página /gracias (prompt 15)",
-  "TXT-109": "página /gracias (prompt 15)",
   // Metadatos SEO / Open Graph (prompt 18).
   "TXT-110": "metadata home (prompt 18)",
   "TXT-111": "metadata home (prompt 18)",

@@ -15,11 +15,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" suppressHydrationWarning className={fontSans.variable}>
       <head>
-        {/* Anti-FOUC: script inline pasado como texto hijo (children). themeScript es
-            una constante estática sin caracteres HTML especiales, así que React lo
-            emite verbatim y corre bloqueante antes del paint. No se usa inyección de
-            HTML crudo: no hay sink de HTML dinámico que sanitizar. */}
-        <script>{themeScript}</script>
+        {/* Anti-FOUC: script inline bloqueante antes del paint, vía themeScript
+            (constante estática sin input de usuario, ver src/lib/theme-script.ts —
+            nada que sanitizar). Con hijos JSX (`<script>{themeScript}</script>`)
+            React sólo lo ejecuta en el primer parseo HTML del navegador y lo omite
+            al reconciliar una rama vía streaming/boundary (p.ej. el
+            HTTPAccessFallbackBoundary de notFound()), dejando data-theme sin fijar
+            en esas rutas — por eso va como __html de abajo, no como texto hijo. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         {/* Skip-link: primer foco tabulable, salta el chrome hacia el contenido. */}

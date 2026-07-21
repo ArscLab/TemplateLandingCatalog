@@ -45,6 +45,43 @@ export const transmisionLabels: Record<Vehiculo["transmision"], string> = {
   manual: "Manual", // TXT-099h
 };
 
+/* SEC-09 — catálogo completo (/vehiculos). */
+export const catalogoTitulo = "Catálogo de vehículos"; // TXT-090
+export const catalogoContador = (n: number) => `${n} vehículos disponibles`; // TXT-091 (patrón {n})
+export const catalogoOrdenLabel = "Ordenar por"; // TXT-092
+export const catalogoFiltroVacio =
+  "No encontramos autos con esos filtros. Prueba ampliar tu búsqueda."; // TXT-093
+export const catalogoLimpiarFiltros = "Limpiar filtros"; // TXT-093b
+
+/* Labels de los grupos del FilterSidebar (placeholder de links en el prompt 10;
+   CMP-15 funcional con fieldset/checkboxes reales en el prompt 16). */
+export const catalogoFiltroLabels = {
+  marca: "Marca",
+  estado: "Estado",
+  transmision: "Transmisión",
+};
+
+/* Opciones de orden (documentadas: el LDD sólo nombra el label TXT-092, no cada
+   opción). Los `value` coinciden con los que entiende filterVehiculos(). */
+export const catalogoOrdenOpciones: { value: string; label: string }[] = [
+  { value: "precio-asc", label: "Precio: menor a mayor" },
+  { value: "precio-desc", label: "Precio: mayor a menor" },
+  { value: "anio-desc", label: "Año: más nuevo" },
+  { value: "anio-asc", label: "Año: más antiguo" },
+  { value: "km-asc", label: "Menor kilometraje" },
+];
+
+/* SEC-11 — ficha del vehículo (/vehiculos/[slug]). */
+export const specLabelMarca = "Marca";
+export const specLabelAnio = "Año";
+export const specLabelKilometraje = "Kilometraje"; // TXT-095
+export const specLabelTransmision = "Transmisión"; // TXT-099f
+export const detalleCtaWhatsapp = "Consultar por este vehículo"; // TXT-098
+export const detalleCtaVendido = "Consultar disponibilidad similar"; // TXT-099
+
+/* SEC-12 — relacionados (/vehiculos/[slug]). */
+export const relacionadosTitulo = "También te puede interesar"; // TXT-099b
+
 export const vehiculos: Vehiculo[] = [
   {
     id: "v-001",

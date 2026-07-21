@@ -52,3 +52,9 @@ export const frmLabelEmail = "Email (opcional)"; // TXT-077
 export const frmLabelMensaje = "Mensaje"; // TXT-079
 export const frmLabelPrivacidad = "Acepto la política de privacidad."; // TXT-085
 export const frmBotonContacto = "Enviar consulta"; // TXT-089
+
+/* /gracias — confirmación de lead (mismo mensaje para form_type "contacto" y
+   "tasacion": el guion no define una variante por tipo). */
+export const graciasTitulo = "¡Gracias por tu consulta!"; // TXT-107
+export const graciasTexto = "Recibimos tus datos. Un asesor te contactará muy pronto."; // TXT-108
+export const graciasCta = "Seguir viendo autos"; // TXT-109

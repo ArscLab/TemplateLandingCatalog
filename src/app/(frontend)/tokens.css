@@ -3,6 +3,36 @@
    utilidades semánticas de Tailwind (bg-background, text-foreground, …). */
 
 :root {
+  /* Colores — mismos valores que [data-theme="dark"] (LDD §4: dark es el tema
+     principal). Fallback defensivo para el instante/ruta en que `data-theme`
+     todavía no está en <html> (p.ej. el render cliente-diferido de
+     notFound()/error.tsx antes de que corra el script anti-FOUC de <head>):
+     sin este fallback esas rutas quedan con var(--background) etc. sin
+     resolver, es decir sin color. [data-theme="dark"|"light"] siguen
+     pisando estos valores en el resto del sitio, sin cambio de comportamiento. */
+  --background: #0B0D10;
+  --foreground: #F4F6F8;
+  --card: #14181D;
+  --card-foreground: #F4F6F8;
+  --popover: #14181D;
+  --popover-foreground: #F4F6F8;
+  --muted: #1C2126;
+  --muted-foreground: #A2ACB6;
+  --primary: #FF6A2B;
+  --primary-foreground: #0B0D10;
+  --secondary: #222831;
+  --secondary-foreground: #F4F6F8;
+  --accent: #C7CDD4;
+  --accent-foreground: #0B0D10;
+  --border: #2A313A;
+  --input: #2A313A;
+  --ring: #FF6A2B;
+  --destructive: #F26D6D;
+  --destructive-foreground: #0B0D10;
+  --success: #3CCB7F;
+  --warning: #F5A623;
+  --neutral-status: #8A94A0;
+
   /* Radios */
   --radius-sm: 0.375rem;
   --radius: 0.75rem;
@@ -10,9 +40,9 @@
   --radius-full: 9999px;
 
   /* Sombras (negras, baja opacidad, difusas) — se refuerzan en dark */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06);
-  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.10);
-  --shadow-lg: 0 12px 32px -6px rgb(0 0 0 / 0.14);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.40);
+  --shadow-md: 0 6px 16px -2px rgb(0 0 0 / 0.50);
+  --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.60);
 
   /* Z-index */
   --z-base: 0;

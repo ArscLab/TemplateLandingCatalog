@@ -9,6 +9,8 @@ export type Legal = {
   terminos: LegalSection;
 };
 
+export const legalActualizadoLabel = "Última actualización";
+
 export const legal: Legal = {
   privacidad: {
     titulo: "Política de Privacidad", // TXT-150

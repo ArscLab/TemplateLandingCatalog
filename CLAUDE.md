@@ -17,6 +17,52 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 010 completo:** **rutas de catálogo y detalle, versión estructural** (SEC-09…12 + páginas
+auxiliares). `(frontend)/vehiculos/page.tsx` (SEC-09, RSC dinámica por `searchParams`): título
+TXT-090 + contador `catalogoContador(n)` TXT-091 (patrón `{n} vehículos disponibles`, `aria-live`);
+`FiltroGrupo` local (Marca/Estado/Transmisión, `catalogoFiltroLabels` nuevos) renderiza links que
+togglean su valor en la URL vía `buildToggleHref`/`toURLSearchParams` (multi-valor con
+`URLSearchParams.append`, sin client-state — el `FilterSidebar` real CMP-15 con fieldset/checkbox
+llega en 16); orden TXT-092 + `catalogoOrdenOpciones` (5 presets a `filterVehiculos`); vacío
+TXT-093 + botón TXT-093b; grid 1/2/3 col de `VehicleCard`. `(frontend)/vehiculos/[slug]/page.tsx`
+(SEC-10/11/12): `generateStaticParams` desde `getAllSlugs`, `notFound()` si `getVehiculoBySlug`
+no resuelve; galería estructural (imagen principal + thumbs estáticos, sin interacción — CMP-16
+real en 17); ficha con `dl` de specs (Marca/Año/Kilometraje TXT-095/Transmisión TXT-099f), botón
+WhatsApp inline (`buildWhatsappUrl` con modelo+id) con copy TXT-098/TXT-099 según `estado==="vendido"`
+(WhatsApp flotante CMP-17 en 17); relacionados TXT-099b vía `getRelacionados` (3 `VehicleCard`).
+Auxiliares: `gracias/page.tsx` (TXT-107/108/109, lee `?tipo` sin variar el texto —el guion sólo
+define un mensaje—, `metadata.robots noindex`); `privacidad/page.tsx` y `terminos/page.tsx`
+(`legal.privacidad`/`legal.terminos` + `formatFecha` nuevo en `format.ts`); `not-found.tsx` (TXT-105/
+106) y `error.tsx` (`'use client'`, TXT-100) comparten CTA TXT-100b, contenido nuevo en
+`src/content/errors.ts`. Nuevos consts documentados en `vehiculos.ts` (catalogoTitulo/Contador/
+OrdenLabel/OrdenOpciones/FiltroVacio/LimpiarFiltros/FiltroLabels, specLabel*, detalleCta*,
+relacionadosTitulo) y `leads.ts` (gracias*); PENDING de `check-content.ts` podado de los IDs recién
+agregados (090-093b/098/099/099b/100/100b/105-109). **Bug real encontrado y corregido:** `notFound()`
+dispara el `HTTPAccessFallbackBoundary` de Next 16 como render diferido al cliente — el script
+anti-FOUC como *texto hijo* de `<script>` (`<script>{themeScript}</script>`) sólo lo ejecuta el
+parser HTML del navegador en el primer parseo, no React al reconciliar esa rama; quedaba
+`data-theme` sin fijar en `not-found.tsx`/`error.tsx`. Fix: `<script dangerouslySetInnerHTML=
+{{__html: themeScript}} />` (`themeScript` es constante estática sin input de usuario — excluido
+del grep de `check:tokens` por nombre, sin necesitar DOMPurify) + fallback defensivo en
+`tokens.css`: los tokens de color ahora viven también en `:root` (mismos valores que
+`[data-theme="dark"]`, tema principal del LDD) para que la página nunca quede sin colores
+resueltos si el script no corrió a tiempo; `[data-theme="dark"|"light"]` siguen pisando `:root`
+sin cambio de comportamiento en el resto del sitio. **Límite conocido, fuera de este paso:** una
+ruta *totalmente* inexistente (sin match con ningún segmento, p.ej. `/typo-random`) cae en el
+`__next_error__` genérico de Next (sin CSS/tema) porque el proyecto no tiene `src/app/layout.tsx`
+raíz — sólo `(frontend)/layout.tsx` — y Next 16 sin el flag experimental `globalNotFound` no puede
+componer ese caso con nuestro layout; el propio `notFound()` de `/vehiculos/[slug]` (caso que SÍ
+pide el prompt) ya renderiza bien gracias al fallback de `:root` de arriba, pero conserva un
+`console.error` de React ("Encountered a script tag…") específico de ese boundary — por eso el
+nuevo test e2e del slug inválido no usa `expectNoConsoleErrors` (un 404 real también deja su propio
+`Failed to load resource: 404`, no es un bug de la app). Resolver el caso global requeriría mover
+`<html>/<body>` a un `src/app/layout.tsx` raíz (rompe el aislamiento frontend/Payload del §1 de
+ARQUITECTURA.md si no se hace con cuidado) — evaluar en un paso de QA (11/19/20). E2E: `smoke.spec.ts`
+desmarcado completo (11 rutas `ready`, cada una assert un TXT clave), test nuevo de 404 de slug y
+test de filtro `?estado=disponible` (contador baja de 12 a 8, coincide con las cards). Verde:
+typecheck 0, check:tokens OK, check:content OK, `test:e2e` 15 passed/0 skipped, `test:a11y` 2 passed
+(dark+light, 0 serias, sólo corre sobre `/`). Cero deps nuevas.
+
 **Paso 009 completo:** **home completo, versión estructural** (SEC-01…08, layout/contenido reales;
 skin final y animaciones ANM-xx llegan en 12-15). 8 bloques nuevos en `src/components/blocks/`,
 todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-01: Badge+H1+subheadline
@@ -108,57 +154,11 @@ Verde: typecheck 0, `check:tokens` OK, `check:content` OK (71/135, resto justifi
 
 **Paso 006 completo:** **librería UI base** (7 canónicos) en `src/components/ui/`, todos RSC
 (sin `'use client'`; el único client actual sigue siendo `ThemeToggle.tsx`, preexistente).
-`Button.tsx` (CMP-01: variant primary/secondary/ghost, size sm(h-9)/base(h-11)/lg(h-12),
-loading con `Loader2` + `aria-busy`, disabled, `asChild` vía `@radix-ui/react-slot` para
-renderizar como `<a>`/`Link`; 4 estados con `focus-visible:ring-2` + `active:scale-[0.98]`).
-`Badge.tsx` (CMP-02: disponible/reservado/vendido/anuncio/neutro — punto de color aria-hidden
-+ texto SIEMPRE, nunca solo color; `vendido` usa `bg-muted text-neutral-status`). `Field.tsx`
-(CMP-03: un componente cubre text/tel/email/textarea/checkbox vía prop `type`; error con
-`role="alert"` + `aria-invalid` + `aria-describedby` enlazado a hint/error). `Skeleton.tsx`
-(CMP-06: variant card/text/image, `animate-pulse bg-muted`, `aria-hidden`). `Avatar.tsx`
-(CMP-10: re-export delgado de `src/lib/assets/Avatar` AST-08, sin lógica propia). `Card.tsx`
-(CMP-12: + `CardHeader`/`CardBody`/`CardFooter`, `padding` sm(p-4)/base(p-6), `interactive`
-→ `hover:shadow-md`). `PriceTag.tsx` (CMP-19: `formatPrecio` + `tabular-nums`,
-`aria-label="Precio: …"`). Kitchen-sink en `src/app/(frontend)/_dev/ui/page.tsx` (carpeta
-`_dev/` = private folder de Next, NO es una ruta pública ni navegable por HTTP — se verificó
-por render estático con `react-dom/server`, no por `curl`/browser). Dependencia nueva:
-`@radix-ui/react-slot@1.3.0` (exacta, ver §5). Typecheck 0; grep de tokens limpio (sin hex en
-className, sin `style=`, único valor entre corchetes es `scale-[0.98]` — unitless, exigido
-por el contrato del paso, no es un valor arbitrario con unidad).
-
-**Paso 005 completo:** **assets por código** (SVG/CSS deterministas, cero raster/stock/CDN — R2 mitigado).
-`src/lib/assets/` (todos RSC): `seed.ts` (hashSeed + iniciales compartidos), `Logo.tsx` (AST-01, chevron "V" + wordmark de `site.nombre`, `currentColor`), `HeroAtmosphere.tsx` (AST-02, radial grafito + grid en perspectiva con `var(--border)` + viñeta, `aria-hidden`), `VehicleRender.tsx` (AST-05 CLAVE: 5 siluetas laterales distinguibles sedan/suv/hatchback/pickup/coupe; `color` = DATO por atributo SVG `fill`; sheen metálico AST-06 recortado a la silueta; sombra de contacto + piso `var(--muted)`; `role="img"`+`aria-label`; viewBox 400×300 + width/height intrínsecos → CLS 0; seed varía rayos de llanta), `BrandLogo.tsx` (AST-07, wordmark neutro por seed, inicial en badge), `Avatar.tsx` (AST-08 = CMP-10 base, iniciales + bg de paleta de CLASES fijas por hashSeed).
-`src/app/(frontend)/icon.svg` (AST-03, isotipo → favicon de Next). Página dev `src/app/(frontend)/_dev/assets/page.tsx` (verifica todos los generadores). Verificado con render estático (react-dom/server + Playwright) en dark/light: autos legibles y cada carrocería distinguible. Typecheck 0; grep de tokens limpio (hex solo en atributos SVG de dato/pictóricos y en `icon.svg`, nunca en className).
-
-**Paso 004 completo:** modelo CNT-04 vehiculos (12 unidades) + CNT-12 leads (tipo + zod schemas) + helpers de consulta.
-`src/content/vehiculos.ts`: type Vehiculo con 12 items (7 destacados; 9 disponibles, 2 reservados, 2 vendidos).
-Galerías procedurales (3 items por auto, seed + carrocería + color + alt comentado TXT-094).
-`src/content/leads.ts`: type Lead + leadContactoSchema y leadTasacionSchema (zod, para FRM-01/FRM-02 paso 15).
-`src/lib/vehiculos.ts`: helpers getAllVehiculos, getVehiculoBySlug, getDestacados, getRelacionados, filterVehiculos, getAllSlugs.
-`src/lib/format.ts`: formatPrecio (Intl es-MX, $), formatKm. Typecheck 0.
-
-**Paso 003 completo:** contenido estático tipado en `src/content/` compilado del LDD. 11 módulos
-CNT exportan tipo + dato: `site` (global), `nav`, `hero`, `marcas` (8), `stats`, `steps`, 
-`features` (4), `testimonials` (3), `faq` (5), `announcement`, `legal`. Cada string visible
-comenta su ID `TXT-xxx`. Barrel export en `index.ts`. Verificado: typecheck 0.
-
-Paso 002 completo: **fundación visual** lista. Sistema de theming dual (dark/light) por
-
-
-
-| Paquete | Versión | Tipo |
-|---|---|---|
-| next | 16.2.10 | dep |
-| react | 19.2.7 | dep |
-| react-dom | 19.2.7 | dep |
-| framer-motion | 12.42.2 | dep |
-| lucide-react | 1.25.0 | dep |
-| zod | 4.4.3 | dep |
 
 ## Graphify
 
-Grafo de código actualizado tras el paso 009 (`graphify . --update --code-only`):
-**522 nodos, 675 aristas, 43 comunidades** (`graphify-out/graph.json`). Navegá dependencias
+Grafo de código actualizado tras el paso 010 (`graphify . --update --code-only`):
+**549 nodos, 723 aristas, 43 comunidades** (`graphify-out/graph.json`). Navegá dependencias
 con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
@@ -215,11 +215,18 @@ con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 - `public/fonts/space-grotesk-latin-wght-normal.woff2`
 - `scripts/check-content.ts`
 - `scripts/check-tokens.sh`
+- `src/app/(frontend)/error.tsx`
 - `src/app/(frontend)/globals.css`
+- `src/app/(frontend)/gracias/page.tsx`
 - `src/app/(frontend)/icon.svg`
 - `src/app/(frontend)/layout.tsx`
+- `src/app/(frontend)/not-found.tsx`
 - `src/app/(frontend)/page.tsx`
+- `src/app/(frontend)/privacidad/page.tsx`
+- `src/app/(frontend)/terminos/page.tsx`
 - `src/app/(frontend)/tokens.css`
+- `src/app/(frontend)/vehiculos/[slug]/page.tsx`
+- `src/app/(frontend)/vehiculos/page.tsx`
 - `src/components/blocks/ContactCta.tsx`
 - `src/components/blocks/Differentiators.tsx`
 - `src/components/blocks/Faq.tsx`
@@ -243,6 +250,7 @@ con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 - `src/components/ui/ThemeToggle.tsx`
 - `src/components/ui/VehicleCard.tsx`
 - `src/content/announcement.ts`
+- `src/content/errors.ts`
 - `src/content/faq.ts`
 - `src/content/features.ts`
 - `src/content/hero.ts`
