@@ -17,6 +17,39 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 016 completo:** **Catálogo /vehiculos con FilterSidebar por URL** (SEC-09, CMP-15, CMP-04 drawer, ANM-04, TXT-090-093b).
+**R5 mitigado (filtros server-first):** el estado de filtros VIVE EN LA URL (searchParams), nunca en client-state — así las
+URLs son compartibles/indexables y el server-render las respeta. **Nuevos** (los 3 en whitelist, sin tocar `content/vehiculos.ts`):
+`ui/FilterSidebar.tsx` (CMP-15, `'use client'`) exporta `FilterSidebar` (aside sticky desktop `hidden lg:block lg:sticky lg:top-24`)
+y `FilterDrawer` (drawer mobile `lg:hidden`); ambos comparten un `FilterControls` interno. Hook `useFilterParams()` →
+`{searchParams, commit}`: cada control lee de `useSearchParams` y al cambiar hace `router.replace(pathname+'?'+params,
+{scroll:false})` (**replace** no push → no llena historial; **scroll:false** → sin salto), + `trackEvent('filter_apply',{filtro,valor})`.
+Grupos como `<fieldset>/<legend>` con **checkboxes reales** asociados a su `<label>`: Marca/Estado/Transmisión (múltiple →
+`?marca=a&marca=b`, se serializan con `params.append`), Precio/Año (rango min/max → `?precioMin&precioMax` / `?anioMin&anioMax`).
+**RangeGroup**: estado local seeded de la URL + commit en `onBlur`/Enter (no por tecla), `useEffect` re-sincroniza si el param
+cambia por fuera (p.ej. Limpiar). **Limpiar filtros** (botón en el sidebar, deshabilitado si no hay filtros): borra los params de
+filtro pero **conserva `?orden`**. El `FilterDrawer` reusa el patrón de `MobileMenu` (Radix Dialog directo, no el `Modal`
+centrado —que no está en whitelist—: focus trap/Esc/overlay/restaura foco de Radix; entra con spring translateX 100%→0 ANM-04,
+`forceMount`+`AnimatePresence` animan la salida; `z-overlay`/`z-modal`). `ui/SortSelect.tsx` (`'use client'`): `<select>` real
+cuyo value lee `?orden`, onChange → `router.replace`; opción vacía "Recomendados" quita el param (TXT-092). `ui/ResultsCount.tsx`
+(**server component**): `<p role="status" aria-live="polite">` con TXT-091 — PERSISTE entre navegaciones soft (sólo cambia su
+texto, no se re-monta) → los lectores anuncian el nuevo total al filtrar. `vehiculos/page.tsx` (RSC) ahora usa estos 4
+componentes; parsea searchParams (multi-valor con `toArray`, rangos con `toNumber`), filtra con `filterVehiculos`, layout
+sidebar `lg:col-span-3` sticky + grid `lg:col-span-9` 1/2/3 col; vacío TXT-093 con "Limpiar filtros" como **link** (a `/vehiculos`,
+distinto del botón del sidebar → los e2e los distinguen por rol). **Microcopy inline** (no en payload TXT, documentado para F2):
+legends "Precio"/"Año", labels sr-only de rangos, "Filtros"/"Cerrar filtros"/"Recomendados". **Reglas Playwright aprendidas:**
+(1) checkbox controlado por URL → usar `.click()` NO `.check()` (el input se resetea a unchecked hasta que la navegación async
+actualiza searchParams → `.check()` falla "did not change its state"); verificar por URL/contador. (2) dos filtros seguidos:
+esperar `toHaveURL(/marca=toyota/)` ANTES del segundo click (el handler cierra sobre `searchParams`; sin esperar, el 2º click
+lee estado stale y pisa el 1º). **e2e nuevo** (`e2e/catalog.spec.ts`): `@smoke` marca=Toyota escribe `?marca=toyota` + 2 cards +
+contador coincide; estado=Disponible excluye vendidos/reservados (8); dos marcas serializan `?marca=toyota&marca=honda` (3);
+vacío (toyota+vendido) → TXT-093 + limpiar (link) restaura los 12; URL compartible directa `?marca=ford` server-render + checkbox
+`toBeChecked`; drawer mobile abre/filtra/cierra por Esc; screenshots catálogo default/filtrado/vacío 3bp×2temas + drawer mobile.
+`a11y.spec.ts` amplió: `/vehiculos` con filtros (fieldset/legend + aria-live) en ambos temas + drawer mobile abierto. **Verde:**
+lint 0, typecheck 0, check:tokens OK, check:content OK, `test:a11y` 14 passed, `test:e2e:smoke` 38 passed, `test:e2e` 57 passed.
+**Cero deps nuevas** (`@radix-ui/react-dialog` ya estaba). **Checklist visual ok** (catálogo {mobile,tablet,desktop}×{dark,light}:
+sidebar sticky desktop, botón "Filtros"+drawer translateX en mobile, contador, grid 1/2/3, vacío con limpiar).
+
 **Paso 015 completo:** **Formularios end-to-end + página de gracias** (SEC-08, FRM-01/02, CMP-03/04, CNT-12).
 **Server Actions** nuevas: `src/lib/actions/leads.ts` (`'use server'`) — `submitContacto`/`submitTasacion`, firma
 `(prevState, formData)`. Cada una: chequea el honeypot `website` PRIMERO (si viene lleno → `redirect` silencioso
@@ -87,6 +120,12 @@ default (single), teclado Enter/Espacio togglean, Tab avanza foco al siguiente t
 click abre igual pero `animationName === "none"`; screenshots de las 4 secciones en 3 bp × 2 temas. **Checklist
 visual ok** (how-it-works/differentiators/testimonials/faq {mobile,tablet,desktop}×{dark,light}: conector
 visible solo en huecos desktop y ausente en mobile, iconos en contenedor redondeado, avatares+estrellas+cita,
+
+## Graphify
+
+Grafo de código actualizado tras el paso 016 (`graphify . --update --code-only`): **629 nodos, 823 aristas, 53 comunidades**
+(6 archivos de código re-extraídos: `FilterSidebar.tsx`, `SortSelect.tsx`, `ResultsCount.tsx`, `vehiculos/page.tsx`,
+`catalog.spec.ts`, `a11y.spec.ts`). Consultá con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
