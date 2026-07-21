@@ -22,6 +22,29 @@ export type Vehiculo = {
   fechaPublicado: string;
 };
 
+/* SEC-03 — encabezado, link y vacío del catálogo destacado (home). */
+export const catalogoDestacadoTitulo = "Autos destacados"; // TXT-020
+export const catalogoDestacadoLink = "Ver todo el catálogo"; // TXT-021
+export const catalogoDestacadoVacio =
+  "Pronto sumaremos más unidades. Escríbenos y te avisamos."; // TXT-022
+
+/* Chips de filtro rápido del catálogo destacado (estáticos hasta el prompt 13). */
+export const catalogoChipTodos = "Todos";
+export const catalogoChipDisponibles = "Disponibles";
+
+/* Etiquetas visibles de los enums de Vehiculo — el badge de estado NUNCA se
+   comunica solo por color (CMP-02), y la transmisión se muestra acentuada. */
+export const estadoLabels: Record<Vehiculo["estado"], string> = {
+  disponible: "Disponible", // TXT-099c
+  reservado: "Reservado", // TXT-099d
+  vendido: "Vendido", // TXT-099e
+};
+
+export const transmisionLabels: Record<Vehiculo["transmision"], string> = {
+  automatica: "Automática", // TXT-099g
+  manual: "Manual", // TXT-099h
+};
+
 export const vehiculos: Vehiculo[] = [
   {
     id: "v-001",

@@ -7,6 +7,8 @@ export type Testimonial = {
   rating: number;
 };
 
+export const testimonialsTitulo = "Lo que dicen nuestros clientes"; // SEC-06 título
+
 export const testimonials: Testimonial[] = [
   {
     id: "t-01",

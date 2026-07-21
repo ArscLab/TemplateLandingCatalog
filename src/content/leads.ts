@@ -38,3 +38,17 @@ export const leadTasacionSchema = z.object({
 
 export type LeadContacto = z.infer<typeof leadContactoSchema>;
 export type LeadTasacion = z.infer<typeof leadTasacionSchema>;
+
+/* SEC-08 — CTA de contacto (home). El envío real (Server Action) llega en el
+   prompt 15; acá sólo el copy del bloque y las labels del placeholder visual. */
+export const contactoCtaTitulo = "¿Tienes una consulta?"; // TXT-070
+export const contactoCtaSubtitulo =
+  "Déjanos tus datos y te contactamos, o escríbenos directo por WhatsApp."; // TXT-071
+export const contactoCtaAlternativa = "o escríbenos por WhatsApp"; // TXT-072
+
+export const frmLabelNombre = "Nombre"; // TXT-073
+export const frmLabelTelefono = "Teléfono"; // TXT-075
+export const frmLabelEmail = "Email (opcional)"; // TXT-077
+export const frmLabelMensaje = "Mensaje"; // TXT-079
+export const frmLabelPrivacidad = "Acepto la política de privacidad."; // TXT-085
+export const frmBotonContacto = "Enviar consulta"; // TXT-089

@@ -37,22 +37,12 @@ const PENDING: Record<string, string> = {
   "TXT-011": "stats compuesto (valor+sufijo+etiqueta) en SEC-02",
   "TXT-012": "stats compuesto (valor+sufijo+etiqueta) en SEC-02",
   "TXT-013": "stats compuesto (valor+sufijo+etiqueta) en SEC-02",
-  // Títulos/vacíos/CTA de secciones que construyen los bloques (prompts 09/13/14/15/16/17).
-  "TXT-020": "SEC-03 catálogo destacado (prompt 09/13)",
-  "TXT-021": "SEC-03 catálogo destacado (prompt 09/13)",
-  "TXT-022": "SEC-03 estado vacío (prompt 09/13)",
-  // QuickSearch del hero (prompt 12).
-  "TXT-006": "QuickSearch botón Buscar (prompt 12)",
-  "TXT-070": "SEC-08 CTA contacto (prompt 09/15)",
-  "TXT-071": "SEC-08 CTA contacto (prompt 09/15)",
-  "TXT-072": "SEC-08 alternativa WhatsApp (prompt 09/15)",
   // Formularios FRM-01/FRM-02: placeholders, validaciones, botones (prompt 15).
   // (labels de una sola palabra —Nombre/Teléfono/Modelo/Año/Kilometraje— ya
   //  aparecen como texto en los .ts de src/content como nombres de campo o
   //  valores, así que el método de búsqueda textual del LDD los da por presentes.)
   "TXT-074": "formularios (prompt 15)",
   "TXT-076": "formularios (prompt 15)",
-  "TXT-077": "formularios (prompt 15)",
   "TXT-078": "formularios (prompt 15)",
   "TXT-080": "mensajes de validación (prompt 15)",
   "TXT-081": "mensajes de validación (prompt 15)",
@@ -62,11 +52,9 @@ const PENDING: Record<string, string> = {
   "TXT-083c": "mensajes de validación (prompt 15)",
   "TXT-083d": "mensajes de validación (prompt 15)",
   "TXT-084": "formularios — banner de error (prompt 15)",
-  "TXT-085": "formularios — checkbox privacidad (prompt 15)",
   "TXT-086": "formularios — botón enviando (prompt 15)",
   "TXT-087": "formularios (prompt 15)",
   "TXT-088": "formularios (prompt 15)",
-  "TXT-089": "formularios (prompt 15)",
   "TXT-089b": "formularios (prompt 15)",
   "TXT-089e": "formularios (prompt 15)",
   // Catálogo + filtros (prompt 16).
@@ -81,7 +69,6 @@ const PENDING: Record<string, string> = {
   "TXT-098": "detalle CTA WhatsApp (prompt 17)",
   "TXT-099": "detalle CTA vendido (prompt 17)",
   "TXT-099b": "SEC-12 relacionados (prompt 17)",
-  "TXT-099g": "valor transmisión «Automática» acentuado (prompt 17)",
   // Error boundary y 404 (prompt 10/11).
   "TXT-100": "error boundary (prompt 10/11)",
   "TXT-100b": "error boundary / 404 CTA (prompt 10/11)",

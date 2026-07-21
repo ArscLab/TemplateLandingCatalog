@@ -17,6 +17,41 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 009 completo:** **home completo, versión estructural** (SEC-01…08, layout/contenido reales;
+skin final y animaciones ANM-xx llegan en 12-15). 8 bloques nuevos en `src/components/blocks/`,
+todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-01: Badge+H1+subheadline
++ CTA primario `/vehiculos` y secundario `#como-funciona`; QuickSearch placeholder de 3 `<select>`
+nativos —Marca/Año/Precio, labels nuevos `quickSearchLabels` en `hero.ts`, TXT-006/008/009/009b— +
+botón `type="button"` sin submit real (CMP-14 funcional en 12); `VehicleRender` del destacado
+—`getVehiculoBySlug(hero.vehiculoDestacadoSlug)`— sobre `HeroAtmosphere`; grid 1 col mobile /
+12 col md+ con texto en col-span-7 y render en col-span-5, sin ratios arbitrarios). `TrustBar.tsx`
+(SEC-02: grid 2×2 mobile → 4 col `sm:divide-x` desde tablet; valor final directo, sin contador aún).
+`FeaturedCatalog.tsx` (SEC-03: título+link nuevos en `vehiculos.ts` —`catalogoDestacadoTitulo/Link/
+Vacio`, TXT-020/021/022—; chips "Todos"/"Disponibles"/marcas con `Button` `type="button"` no
+funcionales aún; grid 1/2/3 col de `getDestacados()` —7 unidades— vía `VehicleCard`). `HowItWorks.tsx`
+(SEC-04, `id="como-funciona"`: `steps.titulo` + 3 `Card` numeradas con `Icon` dinámico). `Differentiators.tsx`
+(SEC-05: `featuresTitulo` + 4 features, icono en contenedor `bg-muted`). `Testimonials.tsx` (SEC-06:
+título nuevo `testimonialsTitulo` en `testimonials.ts` + 3 `Avatar`/estrellas Star con calificación
+`sr-only`). `Faq.tsx` (SEC-07: `<details>/<summary>` nativos —foco/teclado/aria-expanded del navegador—,
+primer item abierto; Accordion real CMP-05 en 14). `ContactCta.tsx` (SEC-08, `id="contacto"`: título/
+subtítulo/alternativa WhatsApp nuevos en `leads.ts` —TXT-070/071/072— + placeholder de `Field`
+—labels nuevos `frmLabel*`/`frmBotonContacto`, TXT-073/075/077/079/085/089— con botón `type="button"`
+SIN submit —Server Action FRM-01 real en 15—). Ancla `#tasacion` = `<div>` `sr-only` placeholder
+(SEC-09/FRM-02 viven en footer/nav, sin sección dedicada en home). Nuevos: `ui/Icon.tsx` (whitelist
+de 14 iconos lucide con import estático — jamás `import()` dinámico por string — fallback a `Car`
+ante nombre desconocido) y `ui/VehicleCard.tsx` (CMP-13 mínimo: media+badge de estado superpuesto+
+modelo/año+km·transmisión+`PriceTag`; toda la card es un `<a>` a `/vehiculos/[slug]`; usa `estadoLabels`/
+`transmisionLabels` nuevos en `vehiculos.ts`, TXT-099c/d/e/g/h). `page.tsx` reemplaza por completo
+la página temporal de swatches del paso 02. Cero deps nuevas. Verificado visualmente con Playwright
+en 390/768/1440 × dark/light: sin scroll horizontal en ningún breakpoint, 8 secciones con contenido
+real, jerarquía correcta. E2E: nuevo `e2e/home.spec.ts` (@smoke: 8 secciones por TXT clave —002/020/
+030/040/070—, anclas `#como-funciona`/`#tasacion`/`#contacto`, ≥6 cards a `/vehiculos/`; screenshots
+por sección × 3bp en dark). Verde: typecheck 0, check:tokens OK, check:content OK (matches subieron,
+PENDING podado de los IDs recién agregados —006/020/021/022/070/071/072/077/085/089/099g—), test:e2e
+8 passed/5 skipped (rutas de 10/11), test:a11y 2 passed (dark+light, 0 serias). Pendiente explícito:
+skin final (bordes/sombras/motion ANM-01..11), QuickSearch/chips/filtros funcionales, Accordion real,
+formularios con Server Action — todo en 12-15.
+
 **Paso 008 completo:** **shell del sitio** (chrome) montado en el layout raíz con skip-link y
 landmarks (`header`/`nav`/`main#main`/`footer`). `ThemeToggle.tsx` (CMP-11, reescrito, client):
 botón-ícono Sun/Moon 44px, `aria-label="Cambiar tema"` (TXT-137) + `aria-pressed`, conmuta
@@ -108,18 +143,8 @@ CNT exportan tipo + dato: `site` (global), `nav`, `hero`, `marcas` (8), `stats`,
 comenta su ID `TXT-xxx`. Barrel export en `index.ts`. Verificado: typecheck 0.
 
 Paso 002 completo: **fundación visual** lista. Sistema de theming dual (dark/light) por
-`data-theme` en `<html>`, 22 tokens semánticos 1:1 del LDD en `tokens.css`, Tailwind v4
-mapeando `var(--token)` a utilidades semánticas, fuente Space Grotesk variable self-hosted
-(`next/font/local`, OFL) expuesta como `--font-sans`, y script anti-FOUC bloqueante en
-`<head>`. Página temporal en `/` con swatches de los 22 tokens + los 9 tamaños tipográficos
-y un toggle de tema (se reemplaza en el paso 08). Verificado: `.bg-primary → var(--primary)`,
-`.text-display` 3.5rem/1.05/700, `@font-face` self-hosted, script antes de `<body>`.
-`design-system/catalogoauto/MASTER.md` generado por `ui-ux-pro-max`.
 
-Paso 001: proyecto instalable y ejecutable. `npm run dev` responde 200 en `/`;
-`npm run typecheck` en 0 errores.
 
-**Dependencias fijadas EXACTAS (sin `^`/`~`):**
 
 | Paquete | Versión | Tipo |
 |---|---|---|
@@ -129,44 +154,12 @@ Paso 001: proyecto instalable y ejecutable. `npm run dev` responde 200 en `/`;
 | framer-motion | 12.42.2 | dep |
 | lucide-react | 1.25.0 | dep |
 | zod | 4.4.3 | dep |
-| clsx | 2.1.1 | dep |
-| tailwind-merge | 3.6.0 | dep |
-| typescript | 7.0.2 | devDep |
-| @types/react | 19.2.17 | devDep |
-| @types/react-dom | 19.2.3 | devDep |
-| @types/node | 26.1.1 | devDep |
-| tailwindcss | 4.3.3 | devDep |
-| @tailwindcss/postcss | 4.3.3 | devDep (añadido en 002) |
-| postcss | 8.5.20 | devDep |
-| autoprefixer | 10.5.4 | devDep |
-| eslint | 10.7.0 | devDep |
-| eslint-config-next | 16.2.10 | devDep |
-| prettier | 3.9.5 | devDep |
-| @playwright/test | 1.61.1 | devDep |
-| @axe-core/playwright | 4.12.1 | devDep |
-| @lhci/cli | 0.15.1 | devDep |
-| tsx | 4.23.1 | devDep |
-| @radix-ui/react-slot | 1.3.0 | dep (añadido en 006, único dep nuevo del paso — sólo para `Button asChild`) |
-| @radix-ui/react-dialog | 1.1.20 | dep (añadido en 008, único dep nuevo del paso — drawer accesible del MobileMenu) |
-
 
 ## Graphify
 
-Grafo de código actualizado tras el paso 008 (`graphify . --update --code-only`):
-**494 nodos, 627 aristas, 44 comunidades** (`graphify-out/graph.json`). Navegá dependencias
+Grafo de código actualizado tras el paso 009 (`graphify . --update --code-only`):
+**522 nodos, 675 aristas, 43 comunidades** (`graphify-out/graph.json`). Navegá dependencias
 con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
-
-## 4. Convenciones y mapeo de IDs del LDD
-
-
-| Prefijo ID | Significado | Ubicación destino |
-|---|---|---|
-| `SEC-xx` | Sección completa de página | `src/components/blocks/` |
-| `CMP-xx` | Componente UI base reutilizable | `src/components/ui/` |
-| `CNT-xx` | Dominio de contenido tipado | `src/content/*.ts` |
-| `TXT-xx` | String visible al usuario | valor en `src/content` + comentario `// TXT-xx` |
-| `RUTA-xx` / páginas | Ruta pública | `src/app/(frontend)/…` |
-| `LIB-xx` | Utilidad / Server Action / tipo | `src/lib/` |
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -184,6 +177,8 @@ con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 - `design-system/catalogoauto/MASTER.md`
 - `e2e/a11y.spec.ts`
 - `e2e/helpers.ts`
+- `e2e/home.spec.ts`
+- `e2e/shell.spec.ts`
 - `e2e/smoke.spec.ts`
 - `historial_prompts.md`
 - `idea.md`
@@ -225,14 +220,28 @@ con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 - `src/app/(frontend)/layout.tsx`
 - `src/app/(frontend)/page.tsx`
 - `src/app/(frontend)/tokens.css`
+- `src/components/blocks/ContactCta.tsx`
+- `src/components/blocks/Differentiators.tsx`
+- `src/components/blocks/Faq.tsx`
+- `src/components/blocks/FeaturedCatalog.tsx`
+- `src/components/blocks/Hero.tsx`
+- `src/components/blocks/HowItWorks.tsx`
+- `src/components/blocks/Testimonials.tsx`
+- `src/components/blocks/TrustBar.tsx`
 - `src/components/ui/Avatar.tsx`
 - `src/components/ui/Badge.tsx`
 - `src/components/ui/Button.tsx`
 - `src/components/ui/Card.tsx`
 - `src/components/ui/Field.tsx`
+- `src/components/ui/FooterShell.tsx`
+- `src/components/ui/Icon.tsx`
+- `src/components/ui/MobileMenu.tsx`
+- `src/components/ui/NavScroll.tsx`
+- `src/components/ui/NavShell.tsx`
 - `src/components/ui/PriceTag.tsx`
 - `src/components/ui/Skeleton.tsx`
 - `src/components/ui/ThemeToggle.tsx`
+- `src/components/ui/VehicleCard.tsx`
 - `src/content/announcement.ts`
 - `src/content/faq.ts`
 - `src/content/features.ts`
@@ -247,6 +256,7 @@ con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 - `src/content/steps.ts`
 - `src/content/testimonials.ts`
 - `src/content/vehiculos.ts`
+- `src/lib/analytics.ts`
 - `src/lib/assets/Avatar.tsx`
 - `src/lib/assets/BrandLogo.tsx`
 - `src/lib/assets/HeroAtmosphere.tsx`
@@ -258,6 +268,7 @@ con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 - `src/lib/theme-script.ts`
 - `src/lib/utils.ts`
 - `src/lib/vehiculos.ts`
+- `src/lib/whatsapp.ts`
 - `tailwind.config.ts`
 - `tsconfig.json`
 - `tsconfig.tsbuildinfo`
