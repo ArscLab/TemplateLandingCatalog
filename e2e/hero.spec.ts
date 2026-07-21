@@ -96,18 +96,22 @@ test("@a11y Reveal respeta prefers-reduced-motion (sin traslación)", async ({ p
   await expect(h1).toBeVisible();
 
   // El wrapper Reveal del H1 no debe tener traslación vertical residual: bajo
-  // reduced-motion las variantes hidden/visible ambas usan y:0.
-  const ty = await h1
-    .locator("xpath=ancestor::div[@data-reveal][1]")
-    .evaluate((el) => {
-      const t = getComputedStyle(el).transform;
-      if (!t || t === "none") return 0;
-      const m = t.match(/matrix\(([^)]+)\)/);
-      if (!m || !m[1]) return 0;
-      const parts = m[1].split(",").map((n) => parseFloat(n));
-      return parts.length === 6 ? (parts[5] ?? 0) : 0; // ty
-    });
-  expect(Math.abs(ty)).toBeLessThanOrEqual(0.5);
+  // reduced-motion las variantes hidden/visible ambas usan y:0. Se sondea hasta
+  // que asiente porque la detección de reduced-motion + whileInView se resuelven
+  // tras la hidratación (racy bajo carga si se lee de una sola vez).
+  const revealWrapper = h1.locator("xpath=ancestor::div[@data-reveal][1]");
+  await expect
+    .poll(async () =>
+      revealWrapper.evaluate((el) => {
+        const t = getComputedStyle(el).transform;
+        if (!t || t === "none") return 0;
+        const m = t.match(/matrix\(([^)]+)\)/);
+        if (!m || !m[1]) return 0;
+        const parts = m[1].split(",").map((n) => parseFloat(n));
+        return Math.abs(parts.length === 6 ? (parts[5] ?? 0) : 0); // |ty|
+      }),
+    )
+    .toBeLessThanOrEqual(0.5);
 });
 
 test("screenshots Hero (above-the-fold) en 3 breakpoints × 2 temas", async ({ page }) => {

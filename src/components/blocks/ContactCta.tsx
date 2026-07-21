@@ -3,22 +3,19 @@ import {
   contactoCtaTitulo,
   contactoCtaSubtitulo,
   contactoCtaAlternativa,
-  frmLabelNombre,
-  frmLabelTelefono,
-  frmLabelEmail,
-  frmLabelMensaje,
-  frmLabelPrivacidad,
-  frmBotonContacto,
 } from "@/content/leads";
 import { site } from "@/content/site";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
-import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { ContactForm } from "@/components/blocks/ContactForm";
+import { TasacionForm } from "@/components/blocks/TasacionForm";
 
-/* SEC-08 — CTA de contacto (FRM-01). El formulario es un placeholder visual:
-   el botón es type="button" (sin submit) porque la Server Action, validación
-   y estados idle/enviando/éxito/error llegan en el prompt 15. Dos columnas
-   desde md: texto+WhatsApp a la izquierda, formulario a la derecha. */
+/* SEC-08 — CTA de contacto (FRM-01) + disparador de tasación (FRM-02). RSC:
+   resuelve el enlace de WhatsApp en el servidor y delega la interacción a dos
+   hojas client (ContactForm y TasacionForm). Dos columnas desde md: texto +
+   WhatsApp + "Vende tu auto" a la izquierda; el formulario de contacto a la
+   derecha. El botón "Vende tu auto" abre el modal de tasación (el ancla
+   #tasacion sr-only —en page.tsx— precede a esta sección). */
 export function ContactCta() {
   const whatsappUrl = buildWhatsappUrl({
     numero: site.whatsappNumero,
@@ -37,18 +34,13 @@ export function ContactCta() {
               {contactoCtaAlternativa}
             </a>
           </Button>
+
+          <div className="mt-2 border-t border-border pt-4">
+            <TasacionForm />
+          </div>
         </div>
 
-        <form className="flex flex-col gap-4">
-          <Field label={frmLabelNombre} name="nombre" required />
-          <Field label={frmLabelTelefono} name="telefono" type="tel" required />
-          <Field label={frmLabelEmail} name="email" type="email" />
-          <Field label={frmLabelMensaje} name="mensaje" type="textarea" required />
-          <Field label={frmLabelPrivacidad} name="privacidad" type="checkbox" required />
-          <Button type="button" className="mt-2">
-            {frmBotonContacto}
-          </Button>
-        </form>
+        <ContactForm />
       </div>
     </section>
   );

@@ -17,6 +17,46 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 015 completo:** **Formularios end-to-end + página de gracias** (SEC-08, FRM-01/02, CMP-03/04, CNT-12).
+**Server Actions** nuevas: `src/lib/actions/leads.ts` (`'use server'`) — `submitContacto`/`submitTasacion`, firma
+`(prevState, formData)`. Cada una: chequea el honeypot `website` PRIMERO (si viene lleno → `redirect` silencioso
+a `/gracias` SIN escribir, anti-bot), valida con el zod schema del prompt 04 (`leadContactoSchema`/`leadTasacionSchema`
+en `content/leads.ts`), y si es inválido devuelve `{ ok, errors }` mapeando cada issue a un mensaje por campo (TXT-080/081/082/083/083b/083c/083d).
+Válido → arma el `Lead` (`form_type`, `createdAt` ISO, `userAgent` vía `await headers()`), `appendLead(lead)`
+(mkdir recursivo + append de `JSON.stringify(lead)+"\n"` a `process.env.LEADS_FILE ?? "data/leads.jsonl"`), `trackEvent('lead_submit')`
+y `redirect('/gracias?tipo=…')`. **Reglas Next aprendidas:** (1) un módulo `'use server'` **sólo exporta funciones async**
+— `initialFormState` NO puede exportarse desde ahí (rompe con error boundary); el estado inicial vive como const en cada
+form cliente; los `export type` sí (se borran). (2) `redirect()` lanza `NEXT_REDIRECT` a propósito → SIEMPRE fuera del
+try/catch (el catch envuelve sólo `appendLead`, que ante fallo devuelve `formError` TXT-084). (3) números de formData:
+`toNumber` mapea `""`→`NaN` para que `z.number()` rechace vacíos (coerción directa aceptaría `""`→0). **Nuevos**:
+`ui/Modal.tsx` (CMP-04, `'use client'`) — Radix Dialog reusable (focus trap/Esc/restaura foco de Radix), overlay
+`bg-background/70 backdrop-blur` `z-overlay`, panel `bg-popover` `z-modal` centrado con `inset-x-4 mx-auto max-w-md`
++ `-translate-y-1/2` (propiedad CSS `translate`, independiente del `transform` de Framer → componen), ANM-05 entra con
+spring `modalMenu` scale 0.96→1 + fade (reduced-motion → sólo fade, scale fijo), `forceMount`+`AnimatePresence` animan
+la salida; `aria-describedby={undefined}` sólo cuando no hay `description` (si la hay, Radix la asocia). `blocks/ContactForm.tsx`
+(FRM-01, `'use client'`) — `useActionState(submitContacto)`; Field (CMP-03) por campo con `{...errorProps(msg)}` (spread
+condicional: bajo `exactOptionalPropertyTypes` NO se pasa `error` como undefined), banner `role="alert"` TXT-084,
+botón `loading={pending}` con texto TXT-086; honeypot `website` oculto (`hidden`, `aria-hidden`, `tabIndex -1`, `autoComplete off`).
+`blocks/TasacionForm.tsx` (FRM-02, `'use client'`) — igual con `submitTasacion` dentro de un `Modal`; gestiona su propio
+`open`; **ids de campo con prefijo `tasacion-`** para no colisionar con los del ContactForm que coexiste en el DOM cuando
+el modal abre. **Ubicación de tasación (decisión §5):** el modal FRM-02 se dispara desde un botón "Vende tu auto" (CMP-04)
+dentro de SEC-08 (`ContactCta.tsx`); el ancla `#tasacion` (sr-only, ya en `page.tsx`) precede a la sección, así el nav/footer
+"Vende tu auto"→`/#tasacion` aterriza en la CTA de contacto donde vive el botón — sin duplicar el id `#tasacion` (que dispararía
+axe). `ContactCta.tsx` (SEC-08) ahora RSC con 2 columnas: izq. título+subtítulo+WhatsApp+`<TasacionForm/>`; der. `<ContactForm/>`.
+`gracias/page.tsx` lee `?tipo` y lo expone como `data-lead-tipo` (contacto|tasacion) — mismo copy para ambos (el guion no varía).
+**e2e nuevo** (`e2e/forms.spec.ts`, `describe.configure({mode:"serial"})` + trunca `data/leads.jsonl` en `beforeEach`):
+`@smoke` contacto válido → lee el jsonl y assert `form_type:"contacto"` + campos + redirect a /gracias (TXT-107, `data-lead-tipo`);
+contacto inválido (nombre vacío) → error inline TXT-080 visible, NO navega, 0 leads; honeypot lleno (value seteado por `evaluate`
+porque el input es `display:none`) → redirect silencioso pero 0 leads; tasación válida → `form_type:"tasacion"` con `anioAuto`/`kmAuto`
+numéricos; screenshots idle/error del form en 3 bp × 2 temas. **Fix de arnés:** `helpers.ts shot()` ahora usa `caret:"initial"` —
+el `caret:"hide"` default de Playwright inyecta `caret-color:transparent` inline en los inputs y, con formularios client hidratados
+en home, esa mutación le gana a la hidratación bajo carga → falso positivo de "hydration mismatch" en consola (un usuario real nunca
+lo ve). El e2e `@a11y` de Reveal reduced-motion pasó a `expect.poll` (leía el transform de una sola vez, racy bajo carga; ahora sondea
+hasta asentar). **Checklist visual ok** (contact-form idle/error {mobile,tablet,desktop}×{dark,light}: labels, errores inline en
+destructive, banner, modal centrado con overlay blur). **Verde:** lint 0, typecheck 0, check:tokens OK, check:content OK,
+`test:e2e:smoke` 32 passed, `test:a11y` 11 passed, `test:e2e` 47 passed. **Cero deps nuevas** (`@radix-ui/react-dialog` ya estaba).
+`.env.example` documenta `LEADS_FILE` (server-only, sin `NEXT_PUBLIC_`); `data/leads.jsonl` ya en `.gitignore`.
+
 **Paso 014 completo:** **Cómo funciona + Diferenciales + Testimonios + FAQ, skin final** (SEC-04/05/06/07,
 CMP-05, ANM-09). Un client leaf nuevo: **`Accordion.tsx`** (CMP-05) envuelve `@radix-ui/react-accordion`
 (ya en `package.json`, sin instalar de nuevo): `Accordion`=`Root`, `AccordionItem`/`AccordionTrigger`
@@ -94,50 +134,15 @@ todo"→`/vehiculos`); 4 estados por control (hover/focus-visible/active/disable
 `hero.ts` como datos CMS-Ready (`quickSearchAnioRangos`/`quickSearchPrecioRangos` con `{value,label,
 anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — bajo ≤250000, medio
 250001-350000, alto ≥350001; 2022+/2020-2021/2018-2019/≤2017) + placeholders neutros (marca/anio/precio
-Placeholder, TXT-009c…e). **`Hero.tsx`** (RSC, actualizado): `HeroAtmosphere` de fondo, badge desde
-`announcement` si `activo`, H1 `text-h1-fluid` (clamp display) `text-balance`, subheadline `text-lg`,
-CTAs (un solo primary "Ver catálogo"→/vehiculos + secundario "Cómo funciona"→#como-funciona),
-`QuickSearch`, `VehicleRender` grande a la derecha; contenido envuelto en `Reveal` (col texto + render
-con delay 0.1). Above-the-fold verificado a 1440×900. **Cableo necesario fuera de la lista blanca
-estricta (honesto):** `vehiculos/page.tsx` ahora parsea `anioMin/anioMax/precioMin/precioMax` de la URL
-(helper `toNumber`) y los pasa a `filterVehiculos` (que ya los soportaba) — sin esto el catálogo
-ignoraría los rangos del QuickSearch; el FilterSidebar visual con estos controles (CMP-15) llega en 16.
-**Regresión de arnés encontrada y corregida:** el `test:a11y` de home fallaba (3 tests, color-contrast
-serio, p.ej. botón `bg-primary` medido como `#873c1e` contraste 2.49) — **falso positivo**: axe corría
-DURANTE el reveal, con el wrapper a opacidad intermedia, y mide colores compuestos. Fix en el arnés
-(`helpers.ts checkA11y`): `waitForTimeout(700)` para asentar animaciones antes de `analyze()` — mide el
-estado final visible (que sí es AA); no se tocó ningún color. **e2e ampliado** (`e2e/hero.spec.ts`):
-`@smoke` Hero above-the-fold a 1440×900 (H1+subhead+3 combobox+CTA con bounding box dentro del
-viewport), `@smoke` submit del QuickSearch (Marca=toyota/Año=2020-2021/Precio=medio →
-`marca=toyota&anioMin=2020&anioMax=2021&precioMin=250001&precioMax=350000`, contador==cards y <12),
-`@smoke` submit vacío→`/vehiculos` sin params, `@a11y` reveal respeta reduced-motion (transform sin ty
-residual), y screenshots Hero (viewport above-the-fold) en 3 bp × 2 temas. **Checklist visual ok**
-(hero-{mobile,tablet,desktop}×{dark,light}: badge+H1 display+subhead+CTAs+buscador horizontal con ícono;
-render grande sobre atmosphere; mobile apila Marca full/[Año|Precio]/Buscar full; reveal nítido tras
-asentar). **Verde:** lint 0, typecheck 0, check:tokens OK, check:content OK, `test:e2e:smoke` 20 passed,
-`test:a11y` 9 passed (home dark/light + catálogo + detalle + home-menú + reveal-reduced-motion, 0
-serias), `test:e2e` 30 passed. Cero deps nuevas.
-
-**Paso 011 completo:** **QA GATE del esqueleto navegable** (regresión, sin features nuevas). Esqueleto
-verificado sólido antes del skin (12-15): shell + home (8 SEC) + catálogo/detalle/auxiliares.
-**Regresión real encontrada y corregida (bloqueaba el gate):** `npm run lint` fallaba (`next lint`
-fue **eliminado en Next 16** — `next` interpretaba `lint` como directorio, exit 1). Fix: nuevo
-`eslint.config.mjs` (flat config de ESLint 10) + script `lint` → `eslint .`. Complicación de entorno:
-`eslint-config-next` empaqueta `typescript-eslint`, que **aborta al cargar bajo TypeScript 7.0** (el
-proyecto usa TS 7.0.2), así que su flat config completo NO se puede usar; el config propio evita
-`typescript-eslint` y parsea TS/TSX con el parser Babel de Next (`eslint-config-next/parser`,
-TS+JSX-aware, independiente de la versión de TS) — envuelto para descartar su `scopeManager` (API
-vieja de eslint-scope; ESLint 10 espera `scopeManager.addGlobals`) y dejar que ESLint construya el
-suyo. Reglas: Next `core-web-vitals` (21) + `react-hooks` clásicas (rules-of-hooks/exhaustive-deps).
-Cero deps nuevas; 72 archivos linteados; reglas verificadas disparando sobre una violación. **Segundo
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
 ## Graphify
 
-- Última actualización (paso 014, `graphify . --update --code-only`): **589 nodos, 759 aristas,
-  51 comunidades** (6 archivos de código re-extraídos, 91 cacheados). `graphify-out/` está en
-  `.gitignore` (no se commitea). Navegación: `graphify query "<pregunta>"` / `graphify explain "<X>"`.
+- Último `graphify . --update --code-only` (paso 015): **618 nodos, 815 aristas, 52 comunidades**
+  (11 archivos de código re-extraídos: actions/leads, ContactForm, TasacionForm, Modal, ContactCta,
+  gracias, content/leads, helpers/hero e2e). Consultá dependencias con `graphify query "<pregunta>"`
+  o `graphify explain "<X>"`.
 
 ## Inventario Físico de Archivos
 

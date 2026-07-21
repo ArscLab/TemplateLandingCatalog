@@ -83,6 +83,12 @@ export async function shot(
   await page.screenshot({
     path: `shots/${seccion}-${bp}-${tema}.png`,
     fullPage: true,
+    // `caret: "hide"` (default) inyecta un inline `caret-color: transparent`
+    // en cada <input>/<textarea>. En páginas con formularios client (FRM-01/02
+    // hidratados) esa mutación puede ganarle a la hidratación bajo carga y
+    // dispara un falso positivo de "hydration mismatch" en consola (un usuario
+    // real nunca lo ve: nada le inyecta ese estilo). Mostramos el caret.
+    caret: "initial",
   });
 }
 
