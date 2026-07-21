@@ -17,6 +17,26 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 007 completo:** **arnés de verificación** (Playwright + check:content + check:tokens + LHCI).
+`playwright.config.ts` (solo Chromium en ciclo; Firefox/WebKit reservados para QA integral 19/20;
+baseURL `http://localhost:3000`, `webServer: npm run dev` con `reuseExistingServer:!CI`, `trace:on-first-retry`).
+`e2e/helpers.ts`: `BREAKPOINTS` (mobile 390/tablet 768/desktop 1440), `expectNoConsoleErrors(page)`
+(colecta console.error + pageerror + requestfailed → `assertClean()`; ignora `net::ERR_ABORTED`),
+`setTheme` (localStorage `theme` + reload, verifica `data-theme`), `shot` (`shots/{sec}-{bp}-{tema}.png`
+fullPage), `checkA11y` (AxeBuilder wcag2a/2aa/21a/21aa, falla ante serious/critical). `e2e/smoke.spec.ts`
+(@smoke: tabla de rutas con flag `ready`; hoy solo `/` activa, las 5 restantes `test.skip` hasta prompts
+09/10; cada ruta: status ok + sin errores de consola + screenshot desktop/dark). `e2e/a11y.spec.ts`
+(@a11y: axe en `/` en dark y light). `scripts/check-content.ts` (lee `data/strings.json` verbatim del LDD
+—135 entradas— y verifica presencia textual en `src/content/*.ts`; matching tolerante a comillas/escapes
+y a placeholders `{…}` por fragmentos; `PENDING` justifica 64 IDs aún no en content —forms/SEO/shell/
+detalle/errores de prompts futuros, o compuestos en render— y falla solo ante faltantes injustificados).
+`scripts/check-tokens.sh` (8 greps: hex en className, arbitrarios con unidad, style inline literal,
+font-family fuera de tokens/fonts, secretos NEXT_PUBLIC_, fetch `/api` interno, dangerouslySetInnerHTML
+sin sanitizar, Google Fonts CDN; excluye `src/lib/assets/`, `tokens.css`, `globals.css`). `lighthouserc.js`
+(budgets §10 perf≥.90/a11y≥.95/bp≥.95/seo≥.95 contra build+start; corre en prompts 19/21).
+Verde: typecheck 0, `check:tokens` OK, `check:content` OK (71/135, resto justificado), `test:e2e` 3 passed
+/ 5 skipped. Regresión probada: un `console.error` en el navegador rompe el smoke (exit 1) y se revirtió.
+
 **Paso 006 completo:** **librería UI base** (7 canónicos) en `src/components/ui/`, todos RSC
 (sin `'use client'`; el único client actual sigue siendo `ThemeToggle.tsx`, preexistente).
 `Button.tsx` (CMP-01: variant primary/secondary/ghost, size sm(h-9)/base(h-11)/lg(h-12),
@@ -111,23 +131,14 @@ Mapeo de prefijos de ID del LDD a ubicación física en el árbol de código:
 | `RUTA-xx` / páginas | Ruta pública | `src/app/(frontend)/…` |
 | `LIB-xx` | Utilidad / Server Action / tipo | `src/lib/` |
 
-Convenciones: TypeScript `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes`;
-alias de import `@/*` → `./src/*`; utilidad de clases `cn()` en `@/lib/utils`. Todo string
-visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
-**Patrones de texto (paso 004):**
 - `TXT-094` alt de galería: patrón "Foto de {modelo} {anio}" — cada imagen en vehiculos.ts.galeria[].alt comenta TXT-094 y sigue el patrón.
 - `TXT-096` descripción de vehículo: patrón "{modelo} {anio} en excelente estado, verificado por Vértice Automotores. Único dueño, mantenimiento al día." — cada vehiculo.descripcion sigue este patrón (levemente variado por unidad, mantiene tono) y comenta TXT-096.
 
 ## 5. Decisiones técnicas
 
 - **Versiones**: se fijaron las últimas estables reales del registry (`npm view … version`,
-  sin betas/RC), exactas y sin rangos, para builds reproducibles.
 - **Peer dependencies (resueltos)**: `eslint-config-next@16.2.10` declara peers preferentes
-  `eslint@9` y `typescript@6`; se instalaron las majors estables superiores `eslint@10.7.0`
-  y `typescript@7.0.2`. npm emitió `ERESOLVE overriding peer dependency` (solo warnings, sin
-  `--force`); `npm install`, `npm run dev` y `npm run typecheck` funcionan sin errores. Si un
-  paso futuro rompe por esto, degradar puntualmente a la major que pida Next y documentar aquí.
 - **tsconfig**: Next reconfiguró automáticamente `jsx: "react-jsx"` (runtime automático) y
 - **Root layout en `(frontend)`**: el layout raíz (`<html>`/`<body>`) vive en
 - SKILLS FALTANTES: ninguna (este paso es de infraestructura, no declara skills de UI).
@@ -136,44 +147,47 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - **Fuente self-hosted (decisión 002)**: Space Grotesk variable (400–700, OFL) descargada de
 - **Anti-FOUC (decisión 002, ajustada)**: `themeScript` (string estático) se renderiza como
 - **`npm run lint` roto (pre-existente, no causado por 006)**: `next lint` ya no existe como
-  subcomando en Next 16.2.10 (`next --help` no lo lista) y nunca se generó `eslint.config.*`;
-  falla igual en el commit previo a este paso (confirmado con `git stash`). No se intentó
-  arreglar en 006 (fuera de la lista blanca del paso); paso 07 (arnés de verificación) debería
-  resolverlo o reemplazar el script `lint` del `package.json`. Mientras tanto el gate real de
-  este paso fue `typecheck` + grep manual de tokens + render con `react-dom/server`.
 - **`_dev/` es carpeta privada de Next (decisión 006)**: prefijo `_` opta la carpeta fuera del
-  routing de App Router; `_dev/assets` y `_dev/ui` NO son rutas HTTP (dan 404 en `next dev`,
-  esperado). Se verifican importando los componentes directamente y renderizando con
-  `react-dom/server`, no navegando a la URL.
 
 ## 6. Notas de diseño y pendientes / próximos pasos
 
 - **Texto de UI no proveniente del guión (paso 003):** el título de FAQ `faqTitulo = "Preguntas frecuentes"`
-- El script `check:tokens` (`scripts/check-tokens.sh`) aún NO existe (lo crea el paso 07);
+- ~~El script `check:tokens` aún NO existe~~ **(resuelto paso 07):** `scripts/check-tokens.sh` y
+  `scripts/check-content.ts` ya existen y corren verdes.
 - **Página dev de assets (paso 005):** `src/app/(frontend)/_dev/assets/page.tsx` vive en carpeta
-- **HeroAtmosphere — grid sutil (paso 005, OK por diseño):** el grid en perspectiva es intencionalmente
 
-## 7. Estado del arnés de pruebas
+## 7. Arnés de verificación (paso 07 — crece con cada prompt)
 
+- **Qué cubre hoy:** carga sin errores de consola/red (`@smoke`), accesibilidad axe en `/` dark+light
+  (`@a11y`), presencia de strings del LDD en `src/content` (`check:content`), reglas de tokens/seguridad
+  por grep (`check:tokens`), y budgets Lighthouse (`test:lh`, se ejecuta en QA 19/21).
+- **Cómo crece:** (1) `smoke.spec.ts` tiene una tabla de rutas con flag `ready`; al crear una ruta se
+  pone `ready:true` y el test corre solo (prompts 09/10 desbloquean `/vehiculos`, detalle, `/gracias`,
+  `/privacidad`, `/terminos`). (2) `check-content.ts` mantiene un mapa `PENDING` con la razón/prompt de
+  cada string aún no en content; cuando un prompt agrega el texto, se remueve su ID de `PENDING` (el
+  check avisa si un ID `PENDING` ya está presente = "stale"). (3) el helper `shot()` habilita screenshots
+  por sección×breakpoint×tema para regresión visual conforme aparezcan las secciones. (4) Firefox/WebKit
+  se agregan como projects en Playwright para el QA integral cruzado (prompt 20).
+- **Rutas aún skippeadas (5):** `/vehiculos`, `/vehiculos/[slug]`, `/gracias`, `/privacidad`, `/terminos`.
 
-## 8. Bitácora
+## 8. Decisiones técnicas del paso 07
 
-| Fecha | Prompt | Acción |
-|---|---|---|
-| *(+2 entradas anteriores omitidas por el orquestador para ahorrar tokens)* | | |
-| 2026-07-20 | 006 | librería UI base (Button, Badge, Field, Skeleton, Avatar, Card, PriceTag + _dev/ui) | — | — |
-| 2026-07-20 | 005 | assets por código (Logo, HeroAtmosphere, VehicleRender, BrandLogo, Avatar, icon.svg + _dev/assets) | 410 | 518 |
-| 2026-07-20 | 004 | — | — | — |
-| 2026-07-20 | 003 | 345 | 468 | 23 |
-| 2026-07-20 | 001 | 313 | 434 | 20 |
-| 2026-07-20 | 002 | 325 | 447 | 21 |
-| 2026-07-20 | 002-fix | 325 | 445 | 22 |
+- **Solo Chromium en el ciclo:** rápido; Firefox/WebKit reservados a QA integral (prompt 20) para no
+  triplicar el tiempo de feedback en cada paso.
+- **`check:content` como gate honesto, no binario ingenuo:** el método del LDD es búsqueda textual en
+  los `.ts` (coarse), por lo que labels de una palabra (Nombre/Año/Modelo/Kilometraje/estados) cuentan
+  como presentes al aparecer como nombres de campo o valores enum; el refuerzo contra el render se hace
+  en E2E por sección en prompts siguientes. `PENDING` evita falsos rojos sin volverlo un check inútil.
+- **`_BoomTmp.tsx` de regresión:** componente client temporal que emitía `console.error` en el navegador
+  para probar que el smoke falla; verificado (exit 1) y **eliminado** — no queda en el árbol.
+- **SKILLS FALTANTES:** `webapp-testing` no está instalada → patrones Playwright implementados a mano
+  (helpers de consola/red/axe/tema/screenshot propios).
 
 ## Graphify
 
-- **Paso 006:** `graphify . --update --code-only` → **448 nodos, 565 aristas, 38 comunidades**
-- **Paso 005:** `graphify . --update --code-only` → **410 nodos, 518 aristas, 39 comunidades**
-
+- Grafo actualizado en paso 07 (`graphify . --update --code-only`): **475 nodos, 598 aristas, 43 comunidades**
+  (8 archivos de código re-extraídos). `graphify-out/` está en `.gitignore`. Nota: `data/strings.json`
+  produce 0 nodos (es data, no código) — esperado.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -219,8 +233,6 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - `public/fonts/OFL.txt`
 - `public/fonts/space-grotesk-latin-ext-wght-normal.woff2`
 - `public/fonts/space-grotesk-latin-wght-normal.woff2`
-- `src/app/(frontend)/_dev/assets/page.tsx`
-- `src/app/(frontend)/_dev/ui/page.tsx`
 - `src/app/(frontend)/globals.css`
 - `src/app/(frontend)/icon.svg`
 - `src/app/(frontend)/layout.tsx`

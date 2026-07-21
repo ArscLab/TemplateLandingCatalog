@@ -1,0 +1,109 @@
+import { expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+/**
+ * Breakpoints canónicos del LDD (mobile-first). El arnés toma un screenshot
+ * por sección × breakpoint × tema a medida que las secciones existan.
+ */
+export const BREAKPOINTS = [
+  { name: "mobile", w: 390, h: 844 },
+  { name: "tablet", w: 768, h: 1024 },
+  { name: "desktop", w: 1440, h: 900 },
+] as const;
+
+export type Theme = "dark" | "light";
+export type BreakpointName = (typeof BREAKPOINTS)[number]["name"];
+
+/**
+ * Colecta errores de consola, errores de página (uncaught) y requests
+ * fallidas durante la vida de la página. Devuelve un `assertClean()` para
+ * llamar al final del test: si hubo algún error, el test falla listándolos.
+ *
+ * Un `console.error(...)` real o una request rota rompe el smoke — es el
+ * mecanismo central del arnés, no se silencia.
+ */
+export function expectNoConsoleErrors(page: Page) {
+  const errors: string[] = [];
+
+  page.on("console", (msg) => {
+    if (msg.type() === "error") {
+      errors.push(`[console.error] ${msg.text()}`);
+    }
+  });
+
+  page.on("pageerror", (err) => {
+    errors.push(`[pageerror] ${err.message}`);
+  });
+
+  page.on("requestfailed", (req) => {
+    const failure = req.failure();
+    // Ignorar cancelaciones deliberadas del navegador (aborted), no son fallos reales.
+    if (failure && failure.errorText === "net::ERR_ABORTED") return;
+    errors.push(
+      `[requestfailed] ${req.method()} ${req.url()} — ${failure?.errorText ?? "unknown"}`,
+    );
+  });
+
+  return {
+    errors,
+    assertClean() {
+      expect(errors, `Errores en consola/red:\n${errors.join("\n")}`).toEqual([]);
+    },
+  };
+}
+
+/**
+ * Fija el tema escribiendo `theme` en localStorage y recargando, de modo que
+ * el script anti-FOUC (paso 02) aplique `data-theme` antes de pintar.
+ */
+export async function setTheme(page: Page, tema: Theme) {
+  await page.addInitScript((t) => {
+    try {
+      window.localStorage.setItem("theme", t);
+    } catch {
+      /* storage no disponible: el default del script anti-FOUC decide */
+    }
+  }, tema);
+  await page.reload({ waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", tema);
+}
+
+/**
+ * Screenshot a `shots/{seccion}-{bp}-{tema}.png`. Ajusta el viewport al
+ * breakpoint solicitado antes de capturar.
+ */
+export async function shot(
+  page: Page,
+  seccion: string,
+  bp: BreakpointName,
+  tema: Theme,
+) {
+  const dims = BREAKPOINTS.find((b) => b.name === bp);
+  if (dims) await page.setViewportSize({ width: dims.w, height: dims.h });
+  await page.screenshot({
+    path: `shots/${seccion}-${bp}-${tema}.png`,
+    fullPage: true,
+  });
+}
+
+/**
+ * Corre axe-core y falla ante cualquier violación seria o crítica.
+ * Excluye las páginas de desarrollo (`_dev/`): el objetivo real es el sitio.
+ */
+export async function checkA11y(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+
+  const serias = results.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+
+  const resumen = serias
+    .map((v) => `${v.id} (${v.impact}) — ${v.nodes.length} nodo(s): ${v.help}`)
+    .join("\n");
+
+  expect(serias, `Violaciones de accesibilidad serias/críticas:\n${resumen}`).toEqual(
+    [],
+  );
+}
