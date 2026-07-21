@@ -17,6 +17,39 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 011 completo:** **QA GATE del esqueleto navegable** (regresión, sin features nuevas). Esqueleto
+verificado sólido antes del skin (12-15): shell + home (8 SEC) + catálogo/detalle/auxiliares.
+**Regresión real encontrada y corregida (bloqueaba el gate):** `npm run lint` fallaba (`next lint`
+fue **eliminado en Next 16** — `next` interpretaba `lint` como directorio, exit 1). Fix: nuevo
+`eslint.config.mjs` (flat config de ESLint 10) + script `lint` → `eslint .`. Complicación de entorno:
+`eslint-config-next` empaqueta `typescript-eslint`, que **aborta al cargar bajo TypeScript 7.0** (el
+proyecto usa TS 7.0.2), así que su flat config completo NO se puede usar; el config propio evita
+`typescript-eslint` y parsea TS/TSX con el parser Babel de Next (`eslint-config-next/parser`,
+TS+JSX-aware, independiente de la versión de TS) — envuelto para descartar su `scopeManager` (API
+vieja de eslint-scope; ESLint 10 espera `scopeManager.addGlobals`) y dejar que ESLint construya el
+suyo. Reglas: Next `core-web-vitals` (21) + `react-hooks` clásicas (rules-of-hooks/exhaustive-deps).
+Cero deps nuevas; 72 archivos linteados; reglas verificadas disparando sobre una violación. **Segundo
+hallazgo real (axe):** el badge "Disponible" (`bg-success/15 text-success`, 12px) en tema **light**
+tenía contraste 4.13 < 4.5 AA. Fix SÓLO en `tokens.css`: `--success` light `#0E7A46 → #0A6236`
+(contraste ≈5.5 sobre el tint; dark mantiene `#3CCB7F`). Verificado que `reservado`(4.52)/`vendido`(5.29)
+ya pasaban y que `anuncio`/`primary` (que compone sobre el atmosphere del Hero) NO lo marca axe — no
+se tocó `--primary` para no alterar los CTAs. **Arnés ampliado** (`e2e/qa-gate.spec.ts`, sin skips):
+paridad responsive `@smoke` (scrollWidth ≤ clientWidth en **320/390/768/1440/1920** para `/`,
+`/vehiculos` y detalle — cero scroll horizontal); axe `@a11y` en **ambos temas** sobre `/vehiculos`,
+detalle y **home con el menú mobile abierto** (foco atrapado en el diálogo Radix); y screenshots
+full-page de catálogo/detalle × 3 bp × 2 temas. **Checklist visual 100% ok** (52 screenshots revisados
+manualmente: Hero H1/subheadline/QuickSearch/CTA sin scroll a 1440; TrustBar 4 métricas 2×2→fila;
+FeaturedCatalog 7 cards grid 1/2/3 con estado/precio/año/km/transmisión; HowItWorks 3 pasos numerados;
+Differentiators 4 features; Testimonials 3 con avatar determinístico/estrellas/cita; Faq 5 preguntas;
+ContactCta título/subtítulo/form placeholder/WhatsApp; Footer 4 columnas + © 2026; /vehiculos contador
+12 = 12 cards y filtro por URL 12→8; detalle galería+ficha+relacionados). **Estado del arnés:** lint 0,
+typecheck 0, check:tokens OK, check:content OK, `test:e2e:smoke` **17 passed/0 skipped**, `test:a11y`
+**8 passed** (home dark/light + catálogo dark/light + detalle dark/light + home-menú dark/light, 0 serias),
+`test:e2e` completo 25 passed. Sin PENDIENTES CRÍTICOS. Nota (ya conocida del paso 10, fuera de scope):
+la ruta *totalmente* inexistente cae en el `__next_error__` genérico por falta de `src/app/layout.tsx`
+raíz — evaluar en QA 19/20. El overlay "N" flotante en algunos screenshots de sección es el indicador
+de `next dev`, no un elemento del sitio.
+
 **Paso 010 completo:** **rutas de catálogo y detalle, versión estructural** (SEC-09…12 + páginas
 auxiliares). `(frontend)/vehiculos/page.tsx` (SEC-09, RSC dinámica por `searchParams`): título
 TXT-090 + contador `catalogoContador(n)` TXT-091 (patrón `{n} vehículos disponibles`, `aria-live`);
@@ -105,11 +138,14 @@ formularios con Server Action — todo en 12-15.
 landmarks (`header`/`nav`/`main#main`/`footer`). `ThemeToggle.tsx` (CMP-11, reescrito, client):
 botón-ícono Sun/Moon 44px, `aria-label="Cambiar tema"` (TXT-137) + `aria-pressed`, conmuta
 `data-theme` en `<html>`, persiste en `localStorage('theme')` y NO reaplica en efecto tardío
-(el anti-FOUC del paso 02 ya fijó el tema; el efecto sólo LEE para sincronizar el ícono);
-dispara `trackEvent('theme_toggle',{tema})`. `NavShell.tsx` (CMP-07, RSC): resuelve `nav`/`site`/
-`buildWhatsappUrl` en server y delega a la hoja client `NavScroll.tsx` (único límite de cliente
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
+
+## Graphify
+
+- Última actualización (paso 011, `graphify . --update --code-only`): **555 nodos, 727 aristas,
+  45 comunidades** (3 archivos de código re-extraídos, 85 cacheados). `graphify-out/` está en
+  `.gitignore` (no se commitea). Navegación: `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 ## Inventario Físico de Archivos
 

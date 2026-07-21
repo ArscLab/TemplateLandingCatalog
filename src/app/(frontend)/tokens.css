@@ -109,7 +109,10 @@
   --ring: #C6440F;
   --destructive: #C62828;
   --destructive-foreground: #FFFFFF;
-  --success: #0E7A46;
+  /* #0A6236: verde oscurecido respecto de #0E7A46 para que el badge "Disponible"
+     (text-success de 12px sobre bg-success/15) alcance contraste AA ≥ 4.5:1 en
+     tema light — QA gate paso 11. Dark mantiene #3CCB7F (fondo oscuro, ya AA). */
+  --success: #0A6236;
   --warning: #8A5A00;
   --neutral-status: #5A636E;
 }
