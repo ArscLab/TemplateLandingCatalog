@@ -22,3 +22,4 @@
 | 2026-07-21 05:18:00 | 013 | 013-catalogo-destacado-vehiclecard-barra | opus | claude | 874.8 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=7 |
 | 2026-07-21 14:31:56 | 014 | 014-como-funciona-diferenciales-testimon | sonnet | claude | 600.6 | ✅ éxito | fase=frontend; cap=ESTANDAR; archivos_modificados=8 |
 | 2026-07-21 21:43:55 | 015 | 015-formularios-end-to-end-pagina-de-gra | opus | claude | 121.2 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=2 |
+| 2026-07-21 21:56:44 | 016 | 016-catalogo-vehiculos-filtersidebar-por | opus | claude | 765.8 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=8 |
