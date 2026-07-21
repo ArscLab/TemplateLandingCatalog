@@ -14,3 +14,4 @@
 | 2026-07-21 00:14:18 | 005 | 005-assets-por-codigo-logo-atmosfera-ren | opus | claude | 42.6 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=1 |
 | 2026-07-21 00:21:00 | 006 | 006-libreria-ui-base-canonicos-pricetag | sonnet | claude | 399.5 | ✅ éxito | fase=frontend; cap=ESTANDAR; archivos_modificados=11 |
 | 2026-07-21 03:50:15 | 007 | 007-arnes-de-verificacion-playwright-che | opus | claude | 62.0 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=2 |
+| 2026-07-21 04:01:03 | 008 | 008-shell-navshell-mobilemenu-footershel | opus | claude | 644.4 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=14 |
