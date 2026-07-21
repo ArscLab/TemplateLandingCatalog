@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
+import DOMPurify from "isomorphic-dompurify";
 import { notFound } from "next/navigation";
-import { estadoLabels } from "@/content/vehiculos";
+import { estadoLabels, transmisionLabels } from "@/content/vehiculos";
 import { marcas } from "@/content/marcas";
+import { metaDetalleTitulo, metaDetalleDescripcion, site } from "@/content/site";
 import { getVehiculoBySlug, getAllSlugs } from "@/lib/vehiculos";
+import { jsonLdVehicle, toJsonLdScript } from "@/lib/seo";
 import { Badge } from "@/components/ui/Badge";
 import { PriceTag } from "@/components/ui/PriceTag";
 import { Gallery } from "@/components/ui/Gallery";
@@ -11,6 +15,40 @@ import { Related } from "@/components/blocks/Related";
 
 export function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));
+}
+
+function marcaNombreDe(vehiculo: { marca: string }): string {
+  return marcas.find((m) => m.id === vehiculo.marca)?.nombre ?? vehiculo.marca;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const vehiculo = getVehiculoBySlug(slug);
+  if (!vehiculo) return {};
+
+  const titulo = metaDetalleTitulo(vehiculo.modelo, vehiculo.anio); // TXT-114
+  const descripcion = metaDetalleDescripcion(
+    vehiculo.modelo,
+    vehiculo.anio,
+    new Intl.NumberFormat("es-MX").format(vehiculo.kilometraje),
+    transmisionLabels[vehiculo.transmision],
+  ); // TXT-115
+
+  return {
+    title: titulo,
+    description: descripcion,
+    alternates: { canonical: `/vehiculos/${vehiculo.slug}` },
+    openGraph: {
+      title: titulo,
+      description: descripcion,
+      siteName: site.nombre,
+      type: "website",
+    },
+  };
 }
 
 /* SEC-10/11/12 — detalle del vehículo (skin final). Galería inmersiva (CMP-16,
@@ -27,10 +65,18 @@ export default async function VehiculoDetallePage({
   const vehiculo = getVehiculoBySlug(slug);
   if (!vehiculo) notFound();
 
-  const marcaNombre = marcas.find((m) => m.id === vehiculo.marca)?.nombre ?? vehiculo.marca;
+  const marcaNombre = marcaNombreDe(vehiculo);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 md:px-8">
+      {/* JSON-LD Vehicle+Offer: dato propio (content/vehiculos + marcas), nunca
+          input de usuario, pero igual pasa por DOMPurify (ARQUITECTURA.md §5
+          regla 6) antes del sink de HTML crudo — defensa en profundidad además
+          del escape de "<" que ya hace toJsonLdScript. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(toJsonLdScript(jsonLdVehicle(vehiculo, marcaNombre)), { ALLOWED_TAGS: [], ALLOWED_ATTR: [] }) }}
+      />
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         {/* SEC-10 — galería. */}
         <div className="lg:col-span-7">

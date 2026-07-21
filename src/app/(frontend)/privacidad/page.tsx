@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { legal, legalActualizadoLabel } from "@/content/legal";
+import { metaPrivacidadTitulo } from "@/content/site";
 import { formatFecha } from "@/lib/format";
+
+export const metadata: Metadata = {
+  title: metaPrivacidadTitulo, // TXT-118
+  alternates: { canonical: "/privacidad" },
+};
 
 export default function PrivacidadPage() {
   const { titulo, actualizado, cuerpo } = legal.privacidad;

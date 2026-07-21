@@ -10,6 +10,9 @@
 # Exclusiones legítimas:
 #   - src/lib/assets/  → los SVG usan hex de DATO en atributos (fill/stroke), no en className.
 #   - tokens.css / globals.css → único lugar donde viven los hex y @font-face.
+#   - opengraph-image.tsx (paso 018) → next/og (satori) renderiza fuera del DOM
+#     del navegador y no resuelve var(--token) de tokens.css; el hex literal en
+#     `style={{}}` es obligatorio ahí (mismos valores que [data-theme="dark"]).
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 2
@@ -17,8 +20,9 @@ cd "$(dirname "$0")/.." || exit 2
 SRC="src"
 FAIL=0
 
-# Excluye rutas donde el hallazgo es legítimo (assets pictóricos, CSS de tokens).
-EXCLUDE='src/lib/assets/|/tokens\.css|/globals\.css'
+# Excluye rutas donde el hallazgo es legítimo (assets pictóricos, CSS de tokens,
+# generador de OG por next/og).
+EXCLUDE='src/lib/assets/|/tokens\.css|/globals\.css|opengraph-image\.tsx'
 
 # report <título> <resultado-grep>
 # Si el grep produjo líneas, marca fallo y las imprime.
@@ -59,7 +63,10 @@ report "Sin secretos con prefijo NEXT_PUBLIC_" "$HITS"
 HITS=$(grep -rEn "fetch\(\s*[\"'\`]/api" "$SRC" 2>/dev/null)
 report "Sin fetch interno a /api" "$HITS"
 
-# 7) dangerouslySetInnerHTML sin sanitizar (permitido sólo con DOMPurify o el themeScript constante)
+# 7) dangerouslySetInnerHTML sin sanitizar (permitido sólo con DOMPurify en el
+#    mismo módulo, o el themeScript constante — ARQUITECTURA.md §5 regla 6).
+#    JSON-LD (paso 018, home/detalle) también pasa por DOMPurify.sanitize antes
+#    del sink, aunque el dato sea propio (content/), no input de usuario.
 HITS=$(grep -rEn 'dangerouslySetInnerHTML' "$SRC" 2>/dev/null | grep -vEi 'DOMPurify|themeScript')
 report "Sin dangerouslySetInnerHTML sin sanitizar" "$HITS"
 

@@ -18,12 +18,13 @@ import {
   frmErrorBanner,
   type Lead,
 } from "@/content/leads";
-import { trackEvent } from "@/lib/analytics";
 
 /* LIB — Server Actions de leads (FRM-01 contacto / FRM-02 tasación).
    Mutación segura por Server Action (ARQUITECTURA.md §5): validación con zod
    (espejo de la validación cliente), honeypot anti-bot, append a un JSONL local
-   y redirect a /gracias. NUNCA envía a un endpoint externo ni a /api propia. */
+   y redirect a /gracias. NUNCA envía a un endpoint externo ni a /api propia.
+   El evento `lead_submit` NO se dispara acá (server, sin `window`): lo dispara
+   `LeadTracker` al montar /gracias — ver ese componente. */
 
 // Nota: un módulo "use server" sólo puede exportar funciones async. Los tipos
 // (borrados en compilación) están permitidos; el estado inicial vive en cada
@@ -120,7 +121,6 @@ export async function submitContacto(
     return { ok: false, formError: frmErrorBanner };
   }
 
-  trackEvent("lead_submit", { form_type: "contacto" });
   // redirect() lanza NEXT_REDIRECT a propósito: fuera del try para no tragarlo.
   redirect("/gracias?tipo=contacto");
 }
@@ -168,6 +168,5 @@ export async function submitTasacion(
     return { ok: false, formError: frmErrorBanner };
   }
 
-  trackEvent("lead_submit", { form_type: "tasacion" });
   redirect("/gracias?tipo=tasacion");
 }

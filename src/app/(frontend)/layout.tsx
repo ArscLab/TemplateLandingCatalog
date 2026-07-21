@@ -1,14 +1,32 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { fontSans } from "@/lib/fonts";
 import { themeScript } from "@/lib/theme-script";
+import { siteUrl } from "@/lib/seo";
+import { metaHomeTitulo, metaHomeDescripcion } from "@/content/site";
 import { NavShell } from "@/components/ui/NavShell";
 import { FooterShell } from "@/components/ui/FooterShell";
 import "./globals.css";
 
+/* metadataBase resuelve los canonical/OG relativos que cada page.tsx declara
+   (alternates.canonical, openGraph.images de next/og). Cada ruta pisa
+   title/description; los de acá son el fallback (equivalen a los de home). */
 export const metadata: Metadata = {
-  title: "Autolotes — Catálogo Visual",
-  description: "Catálogo visual premium para autolotes. Fase 1 (frontend).",
+  metadataBase: new URL(siteUrl),
+  title: metaHomeTitulo,
+  description: metaHomeDescripcion,
+};
+
+/* theme-color por tema (AST-03): mismos hex que --background en tokens.css
+   para dark/light — el navegador no puede leer variables CSS acá (metadata es
+   un objeto plano, no className/style), así que el hex literal es obligatorio;
+   no dispara check:tokens (esa regla sólo mira className/style, no objetos de
+   metadata). */
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F7F8FA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0D10" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

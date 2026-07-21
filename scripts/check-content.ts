@@ -59,19 +59,7 @@ const PENDING: Record<string, string> = {
   "TXT-089e": "formularios (prompt 15)",
   // Footer compuesto: horarios/dirección viven en site.ts; copyright se compone en render.
   "TXT-104": "footer copyright compuesto con {año} en render (prompt 08)",
-  // Metadatos SEO / Open Graph (prompt 18).
-  "TXT-110": "metadata home (prompt 18)",
-  "TXT-111": "metadata home (prompt 18)",
-  "TXT-112": "metadata catálogo (prompt 18)",
-  "TXT-113": "metadata catálogo (prompt 18)",
-  "TXT-114": "metadata detalle (prompt 18)",
-  "TXT-115": "metadata detalle (prompt 18)",
-  "TXT-116": "metadata gracias (prompt 18)",
-  "TXT-117": "metadata gracias (prompt 18)",
-  "TXT-118": "metadata privacidad (prompt 18)",
-  "TXT-119": "metadata términos (prompt 18)",
-  // TXT-120 «Vértice Automotores» = site.nombre → ya presente.
-  "TXT-121": "Open Graph claim (prompt 18)",
+  // TXT-110…121 (metadata/OG, prompt 18) ya viven en src/content/site.ts.
   // Shell/nav aria-labels y menú móvil (prompt 08).
   "TXT-137": "ThemeToggle aria-label (prompt 08)",
   "TXT-138": "MobileMenu abrir (prompt 08)",

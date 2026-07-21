@@ -30,6 +30,7 @@ for (const ruta of RUTAS_PARIDAD) {
   test(`@smoke paridad responsive sin scroll horizontal — ${ruta.nombre}`, async ({
     page,
   }) => {
+    test.slow(); // 5 goto() por ruta bajo 3 workers en paralelo (mismo motivo que los screenshots)
     for (const w of ANCHOS_PARIDAD) {
       await page.setViewportSize({ width: w, height: 900 });
       await page.goto(ruta.path, { waitUntil: "load" });

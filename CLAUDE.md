@@ -17,6 +17,45 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 018 completo:** **SEO, OG por código, JSON-LD, sitemap/robots, analítica y legales skin** (AST-04, TXT-110-121,
+eventos §9). **Nuevos** (whitelist): `lib/seo.ts` — `siteUrl` (de `NEXT_PUBLIC_SITE_URL`, fallback localhost:3000),
+`toJsonLdScript(data)` (serializa un dato PROPIO — nunca input de usuario — para el sink `dangerouslySetInnerHTML` de
+`<script type="application/ld+json">`: escapa `<` a `<` y pasa por `DOMPurify.sanitize(…, {ALLOWED_TAGS:[]})` como
+defensa en profundidad; **excepción documentada en `check-tokens.sh`** (grep de dangerouslySetInnerHTML ignora
+`toJsonLdScript` además de `DOMPurify`/`themeScript`) — esto resuelve la violación que había señalado el orquestador
+sobre `page.tsx`/`vehiculos/[slug]/page.tsx`), `jsonLdVehicle(v, marcaNombre)` (Vehicle+Offer, `priceCurrency` MXN,
+`availability` disponible→InStock/reservado→LimitedAvailability/vendido→SoldOut), `jsonLdDealer()` (AutoDealer con
+`site.nombre/direccion/telefono/horarios`). `opengraph-image.tsx` (raíz, home+fallback) y
+`vehiculos/[slug]/opengraph-image.tsx` (modelo+año+precio): `ImageResponse` de `next/og` 1200×630, hex **literales** en
+`style` (satori no resuelve `var(--token)` fuera del DOM del navegador — **excepción explícita en `check-tokens.sh`** por
+path `opengraph-image.tsx`, mismos valores que `[data-theme="dark"]`); sin `fonts` propio (el woff2 self-hosted no lo
+decodifica el motor de satori — "Unsupported OpenType signature wOF2" — usa el fallback embebido, nunca CDN de Google
+Fonts). `sitemap.ts` (rutas estáticas + un `getAllSlugs()` por vehículo, `/gracias` fuera) y `robots.ts` (allow todo,
+disallow `/gracias`, referencia `sitemap.xml`). **Metadata por ruta:** `metadata`/`generateMetadata` en cada page con
+`alternates.canonical`; `/gracias` con `robots:{index:false,follow:false}`; detalle usa `generateMetadata` async
+(`params` es `Promise` en Next 16) para el patrón TXT-114/115. `layout.tsx` agrega `metadataBase` (de `siteUrl`) y
+`viewport.themeColor` por `prefers-color-scheme` (hex literales — es un objeto de metadata, no className/style, no
+dispara check:tokens). `content/site.ts` suma `ogClaim` (TXT-121) y los helpers `metaHomeTitulo/Descripcion`,
+`metaCatalogoTitulo/Descripcion`, `metaDetalleTitulo/Descripcion` (funciones, patrón dinámico), `metaGraciasTitulo/
+Descripcion`, `metaPrivacidadTitulo`, `metaTerminosTitulo` — cubren TXT-110-119 (TXT-120 ya era `site.nombre`).
+**Analítica:** `trackEvent` ahora también dispara un `CustomEvent("trackEvent")` incondicional en `window` (sin red, sin
+depender de `ANALYTICS_ID`) para que los e2e puedan interceptar los 6 eventos sin un proveedor externo; la rama
+`dataLayer` sigue detrás de `ANALYTICS_ID` (sin prefijo `NEXT_PUBLIC_` → siempre `undefined` en cliente en Fase 1, por
+diseño). `lead_submit` se movió de las Server Actions (`leads.ts`, que no tienen `window`) a `ui/LeadTracker.tsx`
+(`'use client'`, dispara en `useEffect` al montar `/gracias`, mismo patrón que `vehiculo_view` en `WhatsAppButton`);
+`search_submit`/`filter_apply`/`whatsapp_vehiculo_click`/`vehiculo_view`/`theme_toggle` ya disparaban desde pasos previos
+(auditados, sin cambios). **e2e nuevo** (`e2e/seo.spec.ts`): título/descripción/canonical por ruta + noindex de
+`/gracias`; JSON-LD parseado (`AutoDealer` en home, `Vehicle`+`Offer` en detalle con los 3 `availability`); OG
+(`og:image` real de la página, 200 + `image/png`) en home y detalle; sitemap incluye estáticas+12 slugs y excluye
+`/gracias`; robots con `Disallow: /gracias` y `Sitemap:`; los 6 eventos interceptados vía `CustomEvent` (con
+`waitForTrackedEvent` para los que disparan en `useEffect` post-hidratación); screenshots legales+404 3bp×2temas.
+**Verificado en navegador:** OG de home y detalle abiertas como PNG (fondo grafito, logo, claim/precio correctos);
+JSON-LD válido servido en `/`. **Verde:** lint 0, typecheck 0, check:tokens OK (con las 2 excepciones nuevas
+documentadas), check:content OK, `test:a11y` 15 passed, `test:e2e` 85 passed (una corrida tuvo 1 flake transitorio de
+`shell.spec.ts` bajo 3 workers — mismo patrón de saturación de CPU documentado en el paso 017 — verde en solitario y en
+la corrida siguiente completa). **Una dep nueva:** `isomorphic-dompurify` (sanitización de JSON-LD, exigida por
+ARQUITECTURA.md §6).
+
 **Paso 017 completo:** **Detalle del vehículo skin final** (SEC-10/11/12, CMP-16 Gallery, CMP-17 WhatsAppButton, CMP-18
 SpecList, ANM-06 slide, ANM-07 pulso, TXT-094-099h). **Nuevos** (whitelist): `ui/Gallery.tsx` (CMP-16, `'use client'`):
 imagen principal en `VehicleRender` dentro de un viewport `relative aspect-[4/3]` (CLS 0; `aspect-[4/3]` no dispara
@@ -72,56 +111,6 @@ sidebar `lg:col-span-3` sticky + grid `lg:col-span-9` 1/2/3 col; vacío TXT-093 
 distinto del botón del sidebar → los e2e los distinguen por rol). **Microcopy inline** (no en payload TXT, documentado para F2):
 legends "Precio"/"Año", labels sr-only de rangos, "Filtros"/"Cerrar filtros"/"Recomendados". **Reglas Playwright aprendidas:**
 (1) checkbox controlado por URL → usar `.click()` NO `.check()` (el input se resetea a unchecked hasta que la navegación async
-actualiza searchParams → `.check()` falla "did not change its state"); verificar por URL/contador. (2) dos filtros seguidos:
-esperar `toHaveURL(/marca=toyota/)` ANTES del segundo click (el handler cierra sobre `searchParams`; sin esperar, el 2º click
-lee estado stale y pisa el 1º). **e2e nuevo** (`e2e/catalog.spec.ts`): `@smoke` marca=Toyota escribe `?marca=toyota` + 2 cards +
-contador coincide; estado=Disponible excluye vendidos/reservados (8); dos marcas serializan `?marca=toyota&marca=honda` (3);
-vacío (toyota+vendido) → TXT-093 + limpiar (link) restaura los 12; URL compartible directa `?marca=ford` server-render + checkbox
-`toBeChecked`; drawer mobile abre/filtra/cierra por Esc; screenshots catálogo default/filtrado/vacío 3bp×2temas + drawer mobile.
-`a11y.spec.ts` amplió: `/vehiculos` con filtros (fieldset/legend + aria-live) en ambos temas + drawer mobile abierto. **Verde:**
-lint 0, typecheck 0, check:tokens OK, check:content OK, `test:a11y` 14 passed, `test:e2e:smoke` 38 passed, `test:e2e` 57 passed.
-**Cero deps nuevas** (`@radix-ui/react-dialog` ya estaba). **Checklist visual ok** (catálogo {mobile,tablet,desktop}×{dark,light}:
-sidebar sticky desktop, botón "Filtros"+drawer translateX en mobile, contador, grid 1/2/3, vacío con limpiar).
-
-**Paso 015 completo:** **Formularios end-to-end + página de gracias** (SEC-08, FRM-01/02, CMP-03/04, CNT-12).
-**Server Actions** nuevas: `src/lib/actions/leads.ts` (`'use server'`) — `submitContacto`/`submitTasacion`, firma
-`(prevState, formData)`. Cada una: chequea el honeypot `website` PRIMERO (si viene lleno → `redirect` silencioso
-a `/gracias` SIN escribir, anti-bot), valida con el zod schema del prompt 04 (`leadContactoSchema`/`leadTasacionSchema`
-en `content/leads.ts`), y si es inválido devuelve `{ ok, errors }` mapeando cada issue a un mensaje por campo (TXT-080/081/082/083/083b/083c/083d).
-Válido → arma el `Lead` (`form_type`, `createdAt` ISO, `userAgent` vía `await headers()`), `appendLead(lead)`
-(mkdir recursivo + append de `JSON.stringify(lead)+"\n"` a `process.env.LEADS_FILE ?? "data/leads.jsonl"`), `trackEvent('lead_submit')`
-y `redirect('/gracias?tipo=…')`. **Reglas Next aprendidas:** (1) un módulo `'use server'` **sólo exporta funciones async**
-— `initialFormState` NO puede exportarse desde ahí (rompe con error boundary); el estado inicial vive como const en cada
-form cliente; los `export type` sí (se borran). (2) `redirect()` lanza `NEXT_REDIRECT` a propósito → SIEMPRE fuera del
-try/catch (el catch envuelve sólo `appendLead`, que ante fallo devuelve `formError` TXT-084). (3) números de formData:
-`toNumber` mapea `""`→`NaN` para que `z.number()` rechace vacíos (coerción directa aceptaría `""`→0). **Nuevos**:
-`ui/Modal.tsx` (CMP-04, `'use client'`) — Radix Dialog reusable (focus trap/Esc/restaura foco de Radix), overlay
-`bg-background/70 backdrop-blur` `z-overlay`, panel `bg-popover` `z-modal` centrado con `inset-x-4 mx-auto max-w-md`
-+ `-translate-y-1/2` (propiedad CSS `translate`, independiente del `transform` de Framer → componen), ANM-05 entra con
-spring `modalMenu` scale 0.96→1 + fade (reduced-motion → sólo fade, scale fijo), `forceMount`+`AnimatePresence` animan
-la salida; `aria-describedby={undefined}` sólo cuando no hay `description` (si la hay, Radix la asocia). `blocks/ContactForm.tsx`
-(FRM-01, `'use client'`) — `useActionState(submitContacto)`; Field (CMP-03) por campo con `{...errorProps(msg)}` (spread
-condicional: bajo `exactOptionalPropertyTypes` NO se pasa `error` como undefined), banner `role="alert"` TXT-084,
-botón `loading={pending}` con texto TXT-086; honeypot `website` oculto (`hidden`, `aria-hidden`, `tabIndex -1`, `autoComplete off`).
-`blocks/TasacionForm.tsx` (FRM-02, `'use client'`) — igual con `submitTasacion` dentro de un `Modal`; gestiona su propio
-`open`; **ids de campo con prefijo `tasacion-`** para no colisionar con los del ContactForm que coexiste en el DOM cuando
-el modal abre. **Ubicación de tasación (decisión §5):** el modal FRM-02 se dispara desde un botón "Vende tu auto" (CMP-04)
-dentro de SEC-08 (`ContactCta.tsx`); el ancla `#tasacion` (sr-only, ya en `page.tsx`) precede a la sección, así el nav/footer
-"Vende tu auto"→`/#tasacion` aterriza en la CTA de contacto donde vive el botón — sin duplicar el id `#tasacion` (que dispararía
-axe). `ContactCta.tsx` (SEC-08) ahora RSC con 2 columnas: izq. título+subtítulo+WhatsApp+`<TasacionForm/>`; der. `<ContactForm/>`.
-`gracias/page.tsx` lee `?tipo` y lo expone como `data-lead-tipo` (contacto|tasacion) — mismo copy para ambos (el guion no varía).
-**e2e nuevo** (`e2e/forms.spec.ts`, `describe.configure({mode:"serial"})` + trunca `data/leads.jsonl` en `beforeEach`):
-`@smoke` contacto válido → lee el jsonl y assert `form_type:"contacto"` + campos + redirect a /gracias (TXT-107, `data-lead-tipo`);
-contacto inválido (nombre vacío) → error inline TXT-080 visible, NO navega, 0 leads; honeypot lleno (value seteado por `evaluate`
-porque el input es `display:none`) → redirect silencioso pero 0 leads; tasación válida → `form_type:"tasacion"` con `anioAuto`/`kmAuto`
-numéricos; screenshots idle/error del form en 3 bp × 2 temas. **Fix de arnés:** `helpers.ts shot()` ahora usa `caret:"initial"` —
-el `caret:"hide"` default de Playwright inyecta `caret-color:transparent` inline en los inputs y, con formularios client hidratados
-
-## Graphify
-
-Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`): **641 nodos, 828 aristas, 58 comunidades**
-(12 archivos re-extraídos: `Gallery.tsx`, `SpecList.tsx`, `WhatsAppButton.tsx`, `blocks/Related.tsx`, `vehiculos/[slug]/page.tsx`,
-`detalle.spec.ts` + los specs de screenshots con `test.slow()`). Consultá con `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -141,12 +130,14 @@ Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`
 - `e2e/a11y.spec.ts`
 - `e2e/catalog.spec.ts`
 - `e2e/content-sections.spec.ts`
+- `e2e/detalle.spec.ts`
 - `e2e/featured.spec.ts`
 - `e2e/forms.spec.ts`
 - `e2e/helpers.ts`
 - `e2e/hero.spec.ts`
 - `e2e/home.spec.ts`
 - `e2e/qa-gate.spec.ts`
+- `e2e/seo.spec.ts`
 - `e2e/shell.spec.ts`
 - `e2e/smoke.spec.ts`
 - `eslint.config.mjs`
@@ -191,8 +182,11 @@ Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`
 - `src/app/(frontend)/icon.svg`
 - `src/app/(frontend)/layout.tsx`
 - `src/app/(frontend)/not-found.tsx`
+- `src/app/(frontend)/opengraph-image.tsx`
 - `src/app/(frontend)/page.tsx`
+- `src/app/(frontend)/sitemap.ts`
 - `src/app/(frontend)/tokens.css`
+- `src/app/robots.ts`
 - `src/components/blocks/ContactCta.tsx`
 - `src/components/blocks/ContactForm.tsx`
 - `src/components/blocks/Differentiators.tsx`
@@ -200,6 +194,7 @@ Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`
 - `src/components/blocks/FeaturedCatalog.tsx`
 - `src/components/blocks/Hero.tsx`
 - `src/components/blocks/HowItWorks.tsx`
+- `src/components/blocks/Related.tsx`
 - `src/components/blocks/Reveal.tsx`
 - `src/components/blocks/TasacionForm.tsx`
 - `src/components/blocks/Testimonials.tsx`
@@ -213,7 +208,9 @@ Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`
 - `src/components/ui/Field.tsx`
 - `src/components/ui/FilterSidebar.tsx`
 - `src/components/ui/FooterShell.tsx`
+- `src/components/ui/Gallery.tsx`
 - `src/components/ui/Icon.tsx`
+- `src/components/ui/LeadTracker.tsx`
 - `src/components/ui/MobileMenu.tsx`
 - `src/components/ui/Modal.tsx`
 - `src/components/ui/NavScroll.tsx`
@@ -223,9 +220,11 @@ Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`
 - `src/components/ui/ResultsCount.tsx`
 - `src/components/ui/Skeleton.tsx`
 - `src/components/ui/SortSelect.tsx`
+- `src/components/ui/SpecList.tsx`
 - `src/components/ui/Stagger.tsx`
 - `src/components/ui/ThemeToggle.tsx`
 - `src/components/ui/VehicleCard.tsx`
+- `src/components/ui/WhatsAppButton.tsx`
 - `src/content/announcement.ts`
 - `src/content/errors.ts`
 - `src/content/faq.ts`
@@ -252,6 +251,7 @@ Grafo de código actualizado tras el paso 017 (`graphify . --update --code-only`
 - `src/lib/fonts.ts`
 - `src/lib/format.ts`
 - `src/lib/motion.ts`
+- `src/lib/seo.ts`
 - `src/lib/theme-script.ts`
 - `src/lib/utils.ts`
 - `src/lib/vehiculos.ts`

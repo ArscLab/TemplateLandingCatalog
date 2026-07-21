@@ -41,6 +41,7 @@ test("@smoke home muestra las 8 secciones con contenido real", async ({ page }) 
 });
 
 test("@smoke screenshots por sección en 3 breakpoints (dark)", async ({ page }) => {
+  test.slow(); // secciones × bp bajo 3 workers en paralelo (mismo motivo que otros screenshots)
   await page.goto("/", { waitUntil: "load" });
   await setTheme(page, "dark");
 

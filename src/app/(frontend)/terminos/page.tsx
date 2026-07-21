@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { legal, legalActualizadoLabel } from "@/content/legal";
+import { metaTerminosTitulo } from "@/content/site";
 import { formatFecha } from "@/lib/format";
+
+export const metadata: Metadata = {
+  title: metaTerminosTitulo, // TXT-119
+  alternates: { canonical: "/terminos" },
+};
 
 export default function TerminosPage() {
   const { titulo, actualizado, cuerpo } = legal.terminos;
