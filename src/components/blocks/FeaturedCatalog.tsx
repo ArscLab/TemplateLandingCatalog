@@ -9,14 +9,24 @@ import {
 } from "@/content/vehiculos";
 import { marcas } from "@/content/marcas";
 import { getDestacados } from "@/lib/vehiculos";
-import { Button } from "@/components/ui/Button";
 import { VehicleCard } from "@/components/ui/VehicleCard";
+import { Stagger } from "@/components/ui/Stagger";
 
-/* SEC-03 — Catálogo destacado. Chips de filtro rápido son estáticos (sin
-   handler): la interacción real y el VehicleCard final (CMP-13) llegan en el
-   prompt 13. Grid 1/2/3 columnas. */
+const chipClasses =
+  "inline-flex shrink-0 items-center rounded-full border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-base hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+/* SEC-03 — Catálogo destacado. Encabezado + chips de filtro rápido (Todos /
+   Disponibles / por marca) que enlazan al catálogo completo ya filtrado por
+   URL (server-first, sin client-state). Grid 1/2/3 de VehicleCard revelado con
+   stagger (ANM-02) al entrar en viewport. Estado vacío TXT-022. */
 export function FeaturedCatalog() {
   const destacados = getDestacados();
+
+  const chips = [
+    { label: catalogoChipTodos, href: "/vehiculos" },
+    { label: catalogoChipDisponibles, href: "/vehiculos?estado=disponible" },
+    ...marcas.map((m) => ({ label: m.nombre, href: `/vehiculos?marca=${m.id}` })),
+  ];
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 md:px-8">
@@ -32,25 +42,22 @@ export function FeaturedCatalog() {
       </div>
 
       <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
-        <Button type="button" size="sm" variant="primary" className="shrink-0 rounded-full">
-          {catalogoChipTodos}
-        </Button>
-        <Button type="button" size="sm" variant="secondary" className="shrink-0 rounded-full">
-          {catalogoChipDisponibles}
-        </Button>
-        {marcas.map((m) => (
-          <Button key={m.id} type="button" size="sm" variant="secondary" className="shrink-0 rounded-full">
-            {m.nombre}
-          </Button>
+        {chips.map((chip) => (
+          <Link key={chip.href} href={chip.href} className={chipClasses}>
+            {chip.label}
+          </Link>
         ))}
       </div>
 
       {destacados.length > 0 ? (
-        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger
+          className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          itemClassName="h-full"
+        >
           {destacados.map((vehiculo) => (
             <VehicleCard key={vehiculo.id} vehiculo={vehiculo} />
           ))}
-        </div>
+        </Stagger>
       ) : (
         <p className="mt-8 text-base text-muted-foreground">{catalogoDestacadoVacio}</p>
       )}

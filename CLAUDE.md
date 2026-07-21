@@ -17,6 +17,35 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 013 completo:** **Catálogo destacado + VehicleCard final + barra de confianza** (SEC-02, SEC-03,
+CMP-13, ANM-02/03/10). Dos client leaves nuevos: **`Counter.tsx`** (ANM-10) anima 0→valor con
+`requestAnimationFrame` + easeOutCubic la primera vez que entra en viewport (`useInView` once), set
+exacto del valor final al terminar, soporta decimales (4.9→1 dec) y sufijo; bajo `useReducedMotion()`
+muestra el valor directo. **A11y:** el número animado va `aria-hidden` y un hermano `sr-only` expone el
+valor final (NO `aria-label` sobre un `<span>` genérico — la regla axe `aria-prohibited-attr` lo
+prohíbe; hallazgo real encontrado y corregido en el gate). **`Stagger.tsx`** (ANM-02): envuelve hijos
+en motion.divs y los revela escalonados (60ms/item, opacity+translateY, spring `reveal`) al entrar en
+viewport (once); reduced-motion → sin traslación ni escalonado. **`VehicleCard.tsx`** (CMP-13 final,
+sigue RSC — interacción por CSS, server-first): media VehicleRender 4:3 + badge de estado superpuesto →
+modelo+año `text-h3` + km·transmisión → footer PriceTag + chevron; toda la card es un único `<a>`
+(aria-label "Ver {modelo} {año}"); hover eleva `-translate-y-1` + `shadow-md` (ANM-03) y focus-visible
+marca toda la card con ring, la traslación bajo `motion-safe`; estado **vendido** = overlay
+`bg-background/50` sobre la media + badge "Vendido". Nuevo export `VehicleCardSkeleton` (paridad Fase 2,
+usa CMP-06 Skeleton). **`TrustBar.tsx`**: cada métrica usa `Counter` (decimales derivados de
+`Number.isInteger`). **`FeaturedCatalog.tsx`**: chips de filtro rápido ahora son LINKS al catálogo
+filtrado por URL (Todos→/vehiculos, Disponibles→?estado=disponible, marca→?marca=id; pills bordeadas,
+sin segundo primary compitiendo) + grid 1/2/3 de 7 destacados envuelto en `Stagger`. **Nota Tailwind
+v4:** `-translate-y-1`/`scale` usan las propiedades CSS `translate`/`scale` (no `transform`); el e2e de
+lift lee `getComputedStyle().translate`, no `.transform` (que queda `none`). **e2e ampliado**
+(`e2e/featured.spec.ts`): `@smoke` ≥6 cards con estado/precio/año/km/transmisión + aria-label; click
+navega al slug correcto; hover eleva (translate Y<0) y foco marca la card; contador VISIBLE
+(`span[aria-hidden]`) termina en 300+/12/100%/4.9 (el `sr-only` no cuenta); `@a11y` contador
+reduced-motion muestra valor directo; screenshots SEC-02/03 en 3 bp × 2 temas. **Checklist visual ok**
+(featured/trustbar {mobile,tablet,desktop}×{dark,light}: cards premium alturas parejas, chips, contador
+2×2→fila asentado, stagger; catálogo muestra VENDIDO atenuado por overlay + badge). **Verde:** lint 0,
+typecheck 0, check:tokens OK, check:content OK, `test:e2e:smoke` 24 passed, `test:a11y` 10 passed,
+`test:e2e` 36 passed. Cero deps nuevas.
+
 **Paso 012 completo:** **Hero skin final + QuickSearch funcional** (SEC-01, CMP-14, ANM-01). Empieza el
 skin. **Base de motion** nueva: `src/lib/motion.ts` (presets spring `reveal` {120/20}, `cardHover`
 {300/24}, `modalMenu` {260/30/1} — módulo plano importable por server/client) + `revealVariants(reduced)`
@@ -99,55 +128,13 @@ TXT-093 + botón TXT-093b; grid 1/2/3 col de `VehicleCard`. `(frontend)/vehiculo
 (SEC-10/11/12): `generateStaticParams` desde `getAllSlugs`, `notFound()` si `getVehiculoBySlug`
 no resuelve; galería estructural (imagen principal + thumbs estáticos, sin interacción — CMP-16
 real en 17); ficha con `dl` de specs (Marca/Año/Kilometraje TXT-095/Transmisión TXT-099f), botón
-WhatsApp inline (`buildWhatsappUrl` con modelo+id) con copy TXT-098/TXT-099 según `estado==="vendido"`
-(WhatsApp flotante CMP-17 en 17); relacionados TXT-099b vía `getRelacionados` (3 `VehicleCard`).
-Auxiliares: `gracias/page.tsx` (TXT-107/108/109, lee `?tipo` sin variar el texto —el guion sólo
-define un mensaje—, `metadata.robots noindex`); `privacidad/page.tsx` y `terminos/page.tsx`
-(`legal.privacidad`/`legal.terminos` + `formatFecha` nuevo en `format.ts`); `not-found.tsx` (TXT-105/
-106) y `error.tsx` (`'use client'`, TXT-100) comparten CTA TXT-100b, contenido nuevo en
-`src/content/errors.ts`. Nuevos consts documentados en `vehiculos.ts` (catalogoTitulo/Contador/
-OrdenLabel/OrdenOpciones/FiltroVacio/LimpiarFiltros/FiltroLabels, specLabel*, detalleCta*,
-relacionadosTitulo) y `leads.ts` (gracias*); PENDING de `check-content.ts` podado de los IDs recién
-agregados (090-093b/098/099/099b/100/100b/105-109). **Bug real encontrado y corregido:** `notFound()`
-dispara el `HTTPAccessFallbackBoundary` de Next 16 como render diferido al cliente — el script
-anti-FOUC como *texto hijo* de `<script>` (`<script>{themeScript}</script>`) sólo lo ejecuta el
-parser HTML del navegador en el primer parseo, no React al reconciliar esa rama; quedaba
-`data-theme` sin fijar en `not-found.tsx`/`error.tsx` y, como `tokens.css` sólo definía colores bajo
-`[data-theme="…"]`, la página quedaba sin ningún color resuelto (no sólo con el tema "equivocado").
-Se probó primero `dangerouslySetInnerHTML` para forzar la ejecución del script, pero el orquestador
-lo marcó como violación de ARQUITECTURA.md (exige sanitizar con DOMPurify, que no aplica a JS
-inline) — y además NO arreglaba el warning de React en ese boundary, así que se revirtió a texto
-hijo (el sink correcto según la regla). El fix real es sólo en `tokens.css`: los tokens de color
-ahora viven también en `:root` (mismos valores que `[data-theme="dark"]`, tema principal del LDD)
-para que la página nunca quede sin colores resueltos si el script no corrió a tiempo;
-`[data-theme="dark"|"light"]` siguen pisando `:root` sin cambio de comportamiento en el resto del
-sitio. **Límite conocido, fuera de este paso:** una
-ruta *totalmente* inexistente (sin match con ningún segmento, p.ej. `/typo-random`) cae en el
-`__next_error__` genérico de Next (sin CSS/tema) porque el proyecto no tiene `src/app/layout.tsx`
-raíz — sólo `(frontend)/layout.tsx` — y Next 16 sin el flag experimental `globalNotFound` no puede
-componer ese caso con nuestro layout; el propio `notFound()` de `/vehiculos/[slug]` (caso que SÍ
-pide el prompt) ya renderiza bien gracias al fallback de `:root` de arriba, pero conserva un
-`console.error` de React ("Encountered a script tag…") específico de ese boundary — por eso el
-nuevo test e2e del slug inválido no usa `expectNoConsoleErrors` (un 404 real también deja su propio
-`Failed to load resource: 404`, no es un bug de la app). Resolver el caso global requeriría mover
-`<html>/<body>` a un `src/app/layout.tsx` raíz (rompe el aislamiento frontend/Payload del §1 de
-ARQUITECTURA.md si no se hace con cuidado) — evaluar en un paso de QA (11/19/20). E2E: `smoke.spec.ts`
-desmarcado completo (11 rutas `ready`, cada una assert un TXT clave), test nuevo de 404 de slug y
-test de filtro `?estado=disponible` (contador baja de 12 a 8, coincide con las cards). Verde:
-typecheck 0, check:tokens OK, check:content OK, `test:e2e` 15 passed/0 skipped, `test:a11y` 2 passed
-(dark+light, 0 serias, sólo corre sobre `/`). Cero deps nuevas.
-
-**Paso 009 completo:** **home completo, versión estructural** (SEC-01…08, layout/contenido reales;
-skin final y animaciones ANM-xx llegan en 12-15). 8 bloques nuevos en `src/components/blocks/`,
-todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-01: Badge+H1+subheadline
-+ CTA primario `/vehiculos` y secundario `#como-funciona`; QuickSearch placeholder de 3 `<select>`
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
 ## Graphify
 
-- Última actualización (paso 012, `graphify . --update --code-only`): **567 nodos, 744 aristas,
-  47 comunidades** (8 archivos de código re-extraídos, 84 cacheados). `graphify-out/` está en
+- Última actualización (paso 013, `graphify . --update --code-only`): **578 nodos, 752 aristas,
+  48 comunidades** (6 archivos de código re-extraídos, 89 cacheados). `graphify-out/` está en
   `.gitignore` (no se commitea). Navegación: `graphify query "<pregunta>"` / `graphify explain "<X>"`.
 
 ## Inventario Físico de Archivos
@@ -164,6 +151,7 @@ todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-0
 - `design-system/catalogoauto/MASTER.md`
 - `e2e/a11y.spec.ts`
 - `e2e/helpers.ts`
+- `e2e/hero.spec.ts`
 - `e2e/home.spec.ts`
 - `e2e/qa-gate.spec.ts`
 - `e2e/shell.spec.ts`
@@ -217,6 +205,7 @@ todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-0
 - `src/components/blocks/FeaturedCatalog.tsx`
 - `src/components/blocks/Hero.tsx`
 - `src/components/blocks/HowItWorks.tsx`
+- `src/components/blocks/Reveal.tsx`
 - `src/components/blocks/Testimonials.tsx`
 - `src/components/blocks/TrustBar.tsx`
 - `src/components/ui/Avatar.tsx`
@@ -230,6 +219,7 @@ todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-0
 - `src/components/ui/NavScroll.tsx`
 - `src/components/ui/NavShell.tsx`
 - `src/components/ui/PriceTag.tsx`
+- `src/components/ui/QuickSearch.tsx`
 - `src/components/ui/Skeleton.tsx`
 - `src/components/ui/ThemeToggle.tsx`
 - `src/components/ui/VehicleCard.tsx`
@@ -257,6 +247,7 @@ todos RSC, montados en `(frontend)/page.tsx` en orden LDD §2: `Hero.tsx` (SEC-0
 - `src/lib/assets/seed.ts`
 - `src/lib/fonts.ts`
 - `src/lib/format.ts`
+- `src/lib/motion.ts`
 - `src/lib/theme-script.ts`
 - `src/lib/utils.ts`
 - `src/lib/vehiculos.ts`
