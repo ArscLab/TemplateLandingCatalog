@@ -19,3 +19,4 @@
 | 2026-07-21 04:35:59 | 010 | 010-rutas-de-catalogo-y-detalle-version | sonnet | claude | 152.0 | ✅ éxito | fase=frontend; cap=ESTANDAR; archivos_modificados=2 |
 | 2026-07-21 04:47:53 | 011 | 011-qa-gate-del-esqueleto-navegable | opus | claude | 710.2 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=5 |
 | 2026-07-21 05:03:22 | 012 | 012-hero-quicksearch-skin-final-sec-01 | opus | claude | 924.9 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=9 |
+| 2026-07-21 05:18:00 | 013 | 013-catalogo-destacado-vehiclecard-barra | opus | claude | 874.8 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=7 |
