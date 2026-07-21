@@ -114,13 +114,9 @@ Paso 001: proyecto instalable y ejecutable. `npm run dev` responde 200 en `/`;
 | tsx | 4.23.1 | devDep |
 | @radix-ui/react-slot | 1.3.0 | dep (añadido en 006, único dep nuevo del paso — sólo para `Button asChild`) |
 
-Node local: v22.23.1 (≥ 18.18 ✓). 12 scripts definidos en `package.json` según el
-contrato del pipeline (`dev/build/start/lint/typecheck/test:e2e/test:e2e:smoke/
-test:a11y/test:lh/check:content/check:tokens`).
 
 ## 4. Convenciones y mapeo de IDs del LDD
 
-Mapeo de prefijos de ID del LDD a ubicación física en el árbol de código:
 
 | Prefijo ID | Significado | Ubicación destino |
 |---|---|---|
@@ -130,64 +126,6 @@ Mapeo de prefijos de ID del LDD a ubicación física en el árbol de código:
 | `TXT-xx` | String visible al usuario | valor en `src/content` + comentario `// TXT-xx` |
 | `RUTA-xx` / páginas | Ruta pública | `src/app/(frontend)/…` |
 | `LIB-xx` | Utilidad / Server Action / tipo | `src/lib/` |
-
-
-- `TXT-094` alt de galería: patrón "Foto de {modelo} {anio}" — cada imagen en vehiculos.ts.galeria[].alt comenta TXT-094 y sigue el patrón.
-- `TXT-096` descripción de vehículo: patrón "{modelo} {anio} en excelente estado, verificado por Vértice Automotores. Único dueño, mantenimiento al día." — cada vehiculo.descripcion sigue este patrón (levemente variado por unidad, mantiene tono) y comenta TXT-096.
-
-## 5. Decisiones técnicas
-
-- **Versiones**: se fijaron las últimas estables reales del registry (`npm view … version`,
-- **Peer dependencies (resueltos)**: `eslint-config-next@16.2.10` declara peers preferentes
-- **tsconfig**: Next reconfiguró automáticamente `jsx: "react-jsx"` (runtime automático) y
-- **Root layout en `(frontend)`**: el layout raíz (`<html>`/`<body>`) vive en
-- SKILLS FALTANTES: ninguna (este paso es de infraestructura, no declara skills de UI).
-- **Tailwind v4 (decisión 002)**: `tailwindcss@4` separó el plugin de PostCSS en
-- **Tokens sin `hsl()` (decisión 002)**: los valores en `tokens.css` son HEX, no canales HSL,
-- **Fuente self-hosted (decisión 002)**: Space Grotesk variable (400–700, OFL) descargada de
-- **Anti-FOUC (decisión 002, ajustada)**: `themeScript` (string estático) se renderiza como
-- **`npm run lint` roto (pre-existente, no causado por 006)**: `next lint` ya no existe como
-- **`_dev/` es carpeta privada de Next (decisión 006)**: prefijo `_` opta la carpeta fuera del
-
-## 6. Notas de diseño y pendientes / próximos pasos
-
-- **Texto de UI no proveniente del guión (paso 003):** el título de FAQ `faqTitulo = "Preguntas frecuentes"`
-- ~~El script `check:tokens` aún NO existe~~ **(resuelto paso 07):** `scripts/check-tokens.sh` y
-  `scripts/check-content.ts` ya existen y corren verdes.
-- **Página dev de assets (paso 005):** `src/app/(frontend)/_dev/assets/page.tsx` vive en carpeta
-
-## 7. Arnés de verificación (paso 07 — crece con cada prompt)
-
-- **Qué cubre hoy:** carga sin errores de consola/red (`@smoke`), accesibilidad axe en `/` dark+light
-  (`@a11y`), presencia de strings del LDD en `src/content` (`check:content`), reglas de tokens/seguridad
-  por grep (`check:tokens`), y budgets Lighthouse (`test:lh`, se ejecuta en QA 19/21).
-- **Cómo crece:** (1) `smoke.spec.ts` tiene una tabla de rutas con flag `ready`; al crear una ruta se
-  pone `ready:true` y el test corre solo (prompts 09/10 desbloquean `/vehiculos`, detalle, `/gracias`,
-  `/privacidad`, `/terminos`). (2) `check-content.ts` mantiene un mapa `PENDING` con la razón/prompt de
-  cada string aún no en content; cuando un prompt agrega el texto, se remueve su ID de `PENDING` (el
-  check avisa si un ID `PENDING` ya está presente = "stale"). (3) el helper `shot()` habilita screenshots
-  por sección×breakpoint×tema para regresión visual conforme aparezcan las secciones. (4) Firefox/WebKit
-  se agregan como projects en Playwright para el QA integral cruzado (prompt 20).
-- **Rutas aún skippeadas (5):** `/vehiculos`, `/vehiculos/[slug]`, `/gracias`, `/privacidad`, `/terminos`.
-
-## 8. Decisiones técnicas del paso 07
-
-- **Solo Chromium en el ciclo:** rápido; Firefox/WebKit reservados a QA integral (prompt 20) para no
-  triplicar el tiempo de feedback en cada paso.
-- **`check:content` como gate honesto, no binario ingenuo:** el método del LDD es búsqueda textual en
-  los `.ts` (coarse), por lo que labels de una palabra (Nombre/Año/Modelo/Kilometraje/estados) cuentan
-  como presentes al aparecer como nombres de campo o valores enum; el refuerzo contra el render se hace
-  en E2E por sección en prompts siguientes. `PENDING` evita falsos rojos sin volverlo un check inútil.
-- **`_BoomTmp.tsx` de regresión:** componente client temporal que emitía `console.error` en el navegador
-  para probar que el smoke falla; verificado (exit 1) y **eliminado** — no queda en el árbol.
-- **SKILLS FALTANTES:** `webapp-testing` no está instalada → patrones Playwright implementados a mano
-  (helpers de consola/red/axe/tema/screenshot propios).
-
-## Graphify
-
-- Grafo actualizado en paso 07 (`graphify . --update --code-only`): **475 nodos, 598 aristas, 43 comunidades**
-  (8 archivos de código re-extraídos). `graphify-out/` está en `.gitignore`. Nota: `data/strings.json`
-  produce 0 nodos (es data, no código) — esperado.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -201,12 +139,18 @@ Mapeo de prefijos de ID del LDD a ubicación física en el árbol de código:
 - `ARQUITECTURA.md`
 - `CLAUDE.md`
 - `LDD.md`
+- `data/strings.json`
 - `design-system/catalogoauto/MASTER.md`
+- `e2e/a11y.spec.ts`
+- `e2e/helpers.ts`
+- `e2e/smoke.spec.ts`
 - `historial_prompts.md`
 - `idea.md`
+- `lighthouserc.js`
 - `next-env.d.ts`
 - `package-lock.json`
 - `package.json`
+- `playwright.config.ts`
 - `postcss.config.mjs`
 - `prompts/001-setup-versiones-fijadas-git-y-claude.md`
 - `prompts/002-fundacion-visual-tokens-dual-tailwin.md`
@@ -233,6 +177,8 @@ Mapeo de prefijos de ID del LDD a ubicación física en el árbol de código:
 - `public/fonts/OFL.txt`
 - `public/fonts/space-grotesk-latin-ext-wght-normal.woff2`
 - `public/fonts/space-grotesk-latin-wght-normal.woff2`
+- `scripts/check-content.ts`
+- `scripts/check-tokens.sh`
 - `src/app/(frontend)/globals.css`
 - `src/app/(frontend)/icon.svg`
 - `src/app/(frontend)/layout.tsx`
