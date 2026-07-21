@@ -87,62 +87,8 @@ default (single), teclado Enter/Espacio togglean, Tab avanza foco al siguiente t
 click abre igual pero `animationName === "none"`; screenshots de las 4 secciones en 3 bp × 2 temas. **Checklist
 visual ok** (how-it-works/differentiators/testimonials/faq {mobile,tablet,desktop}×{dark,light}: conector
 visible solo en huecos desktop y ausente en mobile, iconos en contenedor redondeado, avatares+estrellas+cita,
-acordeón con chevron rotado en el abierto). **Verde:** lint 0, typecheck 0, check:tokens OK, check:content OK,
-`test:e2e:smoke` 28 passed, `test:a11y` 11 passed, `test:e2e` 42 passed. Deps: `@radix-ui/react-accordion`
-(única nueva; ya estaba en `package.json`/lockfile antes de este paso, solo se usa por primera vez acá).
-
-**Paso 013 completo:** **Catálogo destacado + VehicleCard final + barra de confianza** (SEC-02, SEC-03,
-CMP-13, ANM-02/03/10). Dos client leaves nuevos: **`Counter.tsx`** (ANM-10) anima 0→valor con
-`requestAnimationFrame` + easeOutCubic la primera vez que entra en viewport (`useInView` once), set
-exacto del valor final al terminar, soporta decimales (4.9→1 dec) y sufijo; bajo `useReducedMotion()`
-muestra el valor directo. **A11y:** el número animado va `aria-hidden` y un hermano `sr-only` expone el
-valor final (NO `aria-label` sobre un `<span>` genérico — la regla axe `aria-prohibited-attr` lo
-prohíbe; hallazgo real encontrado y corregido en el gate). **`Stagger.tsx`** (ANM-02): envuelve hijos
-en motion.divs y los revela escalonados (60ms/item, opacity+translateY, spring `reveal`) al entrar en
-viewport (once); reduced-motion → sin traslación ni escalonado. **`VehicleCard.tsx`** (CMP-13 final,
-sigue RSC — interacción por CSS, server-first): media VehicleRender 4:3 + badge de estado superpuesto →
-modelo+año `text-h3` + km·transmisión → footer PriceTag + chevron; toda la card es un único `<a>`
-(aria-label "Ver {modelo} {año}"); hover eleva `-translate-y-1` + `shadow-md` (ANM-03) y focus-visible
-marca toda la card con ring, la traslación bajo `motion-safe`; estado **vendido** = overlay
-`bg-background/50` sobre la media + badge "Vendido". Nuevo export `VehicleCardSkeleton` (paridad Fase 2,
-usa CMP-06 Skeleton). **`TrustBar.tsx`**: cada métrica usa `Counter` (decimales derivados de
-`Number.isInteger`). **`FeaturedCatalog.tsx`**: chips de filtro rápido ahora son LINKS al catálogo
-filtrado por URL (Todos→/vehiculos, Disponibles→?estado=disponible, marca→?marca=id; pills bordeadas,
-sin segundo primary compitiendo) + grid 1/2/3 de 7 destacados envuelto en `Stagger`. **Nota Tailwind
-v4:** `-translate-y-1`/`scale` usan las propiedades CSS `translate`/`scale` (no `transform`); el e2e de
-lift lee `getComputedStyle().translate`, no `.transform` (que queda `none`). **e2e ampliado**
-(`e2e/featured.spec.ts`): `@smoke` ≥6 cards con estado/precio/año/km/transmisión + aria-label; click
-navega al slug correcto; hover eleva (translate Y<0) y foco marca la card; contador VISIBLE
-(`span[aria-hidden]`) termina en 300+/12/100%/4.9 (el `sr-only` no cuenta); `@a11y` contador
-reduced-motion muestra valor directo; screenshots SEC-02/03 en 3 bp × 2 temas. **Checklist visual ok**
-(featured/trustbar {mobile,tablet,desktop}×{dark,light}: cards premium alturas parejas, chips, contador
-2×2→fila asentado, stagger; catálogo muestra VENDIDO atenuado por overlay + badge). **Verde:** lint 0,
-typecheck 0, check:tokens OK, check:content OK, `test:e2e:smoke` 24 passed, `test:a11y` 10 passed,
-`test:e2e` 36 passed. Cero deps nuevas.
-
-**Paso 012 completo:** **Hero skin final + QuickSearch funcional** (SEC-01, CMP-14, ANM-01). Empieza el
-skin. **Base de motion** nueva: `src/lib/motion.ts` (presets spring `reveal` {120/20}, `cardHover`
-{300/24}, `modalMenu` {260/30/1} — módulo plano importable por server/client) + `revealVariants(reduced)`
-(bajo prefers-reduced-motion el estado oculto NO desplaza, y:0). `src/components/blocks/Reveal.tsx`
-(`'use client'`, hoja): wrapper Framer reutilizable que revela al entrar en viewport (`whileInView`,
-`once`, opacity 0→1 + translateY 16→0, SOLO transform/opacity), respeta `useReducedMotion()`; lleva
-`data-reveal` para tests. **`QuickSearch.tsx`** (CMP-14, `'use client'`, hoja): 3 selects (Marca CNT-05
-+ "Todas", rango de Año, rango de Precio) + botón `Buscar`; `onSubmit` (Enter o click) construye la
-query con `URLSearchParams` (marca, anioMin/anioMax, precioMin/precioMax), dispara `trackEvent('search_submit',
-{marca,anio,precio})` y navega con `useRouter().push('/vehiculos?...')`; permite enviar vacío ("ver
-todo"→`/vehiculos`); 4 estados por control (hover/focus-visible/active/disabled). Los rangos viven en
-`hero.ts` como datos CMS-Ready (`quickSearchAnioRangos`/`quickSearchPrecioRangos` con `{value,label,
-anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — bajo ≤250000, medio
-250001-350000, alto ≥350001; 2022+/2020-2021/2018-2019/≤2017) + placeholders neutros (marca/anio/precio
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
-
-## Graphify
-
-- Último `graphify . --update --code-only` (paso 015): **618 nodos, 815 aristas, 52 comunidades**
-  (11 archivos de código re-extraídos: actions/leads, ContactForm, TasacionForm, Modal, ContactCta,
-  gracias, content/leads, helpers/hero e2e). Consultá dependencias con `graphify query "<pregunta>"`
-  o `graphify explain "<X>"`.
 
 ## Inventario Físico de Archivos
 
@@ -154,11 +100,13 @@ anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — ba
 - `ARQUITECTURA.md`
 - `CLAUDE.md`
 - `LDD.md`
+- `data/leads.jsonl`
 - `data/strings.json`
 - `design-system/catalogoauto/MASTER.md`
 - `e2e/a11y.spec.ts`
 - `e2e/content-sections.spec.ts`
 - `e2e/featured.spec.ts`
+- `e2e/forms.spec.ts`
 - `e2e/helpers.ts`
 - `e2e/hero.spec.ts`
 - `e2e/home.spec.ts`
@@ -199,6 +147,7 @@ anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — ba
 - `public/fonts/OFL.txt`
 - `public/fonts/space-grotesk-latin-ext-wght-normal.woff2`
 - `public/fonts/space-grotesk-latin-wght-normal.woff2`
+- `run-local.sh`
 - `scripts/check-content.ts`
 - `scripts/check-tokens.sh`
 - `src/app/(frontend)/error.tsx`
@@ -209,12 +158,14 @@ anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — ba
 - `src/app/(frontend)/page.tsx`
 - `src/app/(frontend)/tokens.css`
 - `src/components/blocks/ContactCta.tsx`
+- `src/components/blocks/ContactForm.tsx`
 - `src/components/blocks/Differentiators.tsx`
 - `src/components/blocks/Faq.tsx`
 - `src/components/blocks/FeaturedCatalog.tsx`
 - `src/components/blocks/Hero.tsx`
 - `src/components/blocks/HowItWorks.tsx`
 - `src/components/blocks/Reveal.tsx`
+- `src/components/blocks/TasacionForm.tsx`
 - `src/components/blocks/Testimonials.tsx`
 - `src/components/blocks/TrustBar.tsx`
 - `src/components/ui/Accordion.tsx`
@@ -227,6 +178,7 @@ anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — ba
 - `src/components/ui/FooterShell.tsx`
 - `src/components/ui/Icon.tsx`
 - `src/components/ui/MobileMenu.tsx`
+- `src/components/ui/Modal.tsx`
 - `src/components/ui/NavScroll.tsx`
 - `src/components/ui/NavShell.tsx`
 - `src/components/ui/PriceTag.tsx`
@@ -250,6 +202,7 @@ anioMin?,anioMax?}`/`{...,precioMin?,precioMax?}`; límites sin solaparse — ba
 - `src/content/steps.ts`
 - `src/content/testimonials.ts`
 - `src/content/vehiculos.ts`
+- `src/lib/actions/leads.ts`
 - `src/lib/analytics.ts`
 - `src/lib/assets/Avatar.tsx`
 - `src/lib/assets/BrandLogo.tsx`
