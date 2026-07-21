@@ -108,10 +108,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
   `--force`); `npm install`, `npm run dev` y `npm run typecheck` funcionan sin errores. Si un
   paso futuro rompe por esto, degradar puntualmente a la major que pida Next y documentar aquí.
 - **tsconfig**: Next reconfiguró automáticamente `jsx: "react-jsx"` (runtime automático) y
-  añadió `.next/dev/types/**/*.ts` al `include`; cambio esperado, no revertir.
 - **Root layout en `(frontend)`**: el layout raíz (`<html>`/`<body>`) vive en
-  `src/app/(frontend)/layout.tsx` para que todo el sitio público comparta un único root
-  layout dentro del route group, dejando `(payload)` aislado para la Fase 2.
 - SKILLS FALTANTES: ninguna (este paso es de infraestructura, no declara skills de UI).
 - **Tailwind v4 (decisión 002)**: `tailwindcss@4` separó el plugin de PostCSS en
 - **Tokens sin `hsl()` (decisión 002)**: los valores en `tokens.css` son HEX, no canales HSL,
@@ -123,14 +120,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - **Texto de UI no proveniente del guión (paso 003):** el título de FAQ `faqTitulo = "Preguntas frecuentes"`
 - El script `check:tokens` (`scripts/check-tokens.sh`) aún NO existe (lo crea el paso 07);
 - **Página dev de assets (paso 005):** `src/app/(frontend)/_dev/assets/page.tsx` vive en carpeta
-  privada `_dev/` (prefijo `_` = Next la excluye del routing): NO es una ruta pública, se inspecciona
-  manualmente. La verificación visual del paso se hizo con render estático (react-dom/server + esbuild
-  aliasando `@`→`src`) rasterizado por Playwright, porque el watcher del orquestador borra rutas
-  temporales fuera de la lista blanca. Reemplazar por uploads reales (AST-05/07/08) en Fase 2 sin
-  cambiar el shape `{alt}`.
 - **HeroAtmosphere — grid sutil (paso 005, OK por diseño):** el grid en perspectiva es intencionalmente
-  tenue (opacidad decreciente hacia el horizonte) para "no competir" con el contenido del hero; se
-  aprecia mejor en contenedores altos (el hero real del paso 12).
 
 ## 7. Estado del arnés de pruebas
 
@@ -139,8 +129,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 
 | Fecha | Prompt | Acción |
 |---|---|---|
-| *(+1 entradas anteriores omitidas por el orquestador para ahorrar tokens)* | | |
-|---|---|---|---|---|
+| *(+2 entradas anteriores omitidas por el orquestador para ahorrar tokens)* | | |
 | 2026-07-20 | 005 | assets por código (Logo, HeroAtmosphere, VehicleRender, BrandLogo, Avatar, icon.svg + _dev/assets) | 410 | 518 |
 | 2026-07-20 | 004 | — | — | — |
 | 2026-07-20 | 003 | 345 | 468 | 23 |
@@ -151,9 +140,6 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 ## Graphify
 
 - **Paso 005:** `graphify . --update --code-only` → **410 nodos, 518 aristas, 39 comunidades**
-  (6 archivos de código re-extraídos: los generadores de `src/lib/assets/` + `seed.ts`).
-
-
 
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
@@ -201,6 +187,7 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - `public/fonts/space-grotesk-latin-ext-wght-normal.woff2`
 - `public/fonts/space-grotesk-latin-wght-normal.woff2`
 - `src/app/(frontend)/globals.css`
+- `src/app/(frontend)/icon.svg`
 - `src/app/(frontend)/layout.tsx`
 - `src/app/(frontend)/page.tsx`
 - `src/app/(frontend)/tokens.css`
@@ -219,8 +206,11 @@ visible vive en `src/content` (contrato CMS-Ready), nunca inline en componentes.
 - `src/content/steps.ts`
 - `src/content/testimonials.ts`
 - `src/content/vehiculos.ts`
+- `src/lib/assets/Avatar.tsx`
+- `src/lib/assets/BrandLogo.tsx`
 - `src/lib/assets/HeroAtmosphere.tsx`
 - `src/lib/assets/Logo.tsx`
+- `src/lib/assets/VehicleRender.tsx`
 - `src/lib/assets/seed.ts`
 - `src/lib/fonts.ts`
 - `src/lib/format.ts`
