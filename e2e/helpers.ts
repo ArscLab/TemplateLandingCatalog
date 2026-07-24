@@ -32,16 +32,27 @@ export function expectNoConsoleErrors(page: Page) {
   });
 
   page.on("pageerror", (err) => {
-    errors.push(`[pageerror] ${err.message}`);
+    // WebKit reporta los prefetch RSC de `<Link>` abortados al navegar como un
+    // `pageerror` con el texto "...?_rsc=... due to access control checks." (su
+    // forma de exponer un fetch cancelado). No es un error de la app —el mismo
+    // prefetch en Chromium/Firefox se cancela silenciosamente— así que se ignora
+    // igual que los requestfailed abortados. Se acota al patrón exacto (`_rsc=`
+    // + "access control checks") para no tragar errores reales de CORS.
+    const m = err.message ?? "";
+    if (/_rsc=.*access control checks/i.test(m)) return;
+    errors.push(`[pageerror] ${m}`);
   });
 
   page.on("requestfailed", (req) => {
     const failure = req.failure();
-    // Ignorar cancelaciones deliberadas del navegador (aborted), no son fallos reales.
-    if (failure && failure.errorText === "net::ERR_ABORTED") return;
-    errors.push(
-      `[requestfailed] ${req.method()} ${req.url()} — ${failure?.errorText ?? "unknown"}`,
-    );
+    // Ignorar cancelaciones deliberadas del navegador (aborted/cancelled), no son
+    // fallos reales: al navegar, cada motor aborta los requests en vuelo
+    // (prefetch de <Link>, HMR del dev server, chunks superados). El texto varía
+    // por engine — Chromium: `net::ERR_ABORTED`; Firefox: `NS_BINDING_ABORTED`;
+    // WebKit: `Request cancelled` / `Load request cancelled` / `cancelled`.
+    const txt = failure?.errorText ?? "";
+    if (/ERR_ABORTED|NS_BINDING_ABORTED|cancell?ed/i.test(txt)) return;
+    errors.push(`[requestfailed] ${req.method()} ${req.url()} — ${txt || "unknown"}`);
   });
 
   return {

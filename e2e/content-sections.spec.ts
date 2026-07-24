@@ -77,6 +77,7 @@ test("@smoke SEC-06 3 testimonios con avatar determinístico", async ({ page }) 
 
 test("@smoke SEC-07 accordion: teclado, single collapsible y primero abierto", async ({
   page,
+  browserName,
 }) => {
   const guard = expectNoConsoleErrors(page);
   await page.goto("/", { waitUntil: "load" });
@@ -105,8 +106,16 @@ test("@smoke SEC-07 accordion: teclado, single collapsible y primero abierto", a
   await page.keyboard.press("Space");
   await expect(triggers.nth(2)).toHaveAttribute("aria-expanded", "true");
 
-  // Tab navega al siguiente trigger.
-  await page.keyboard.press("Tab");
+  // Navegación por teclado entre triggers.
+  // Chromium/Firefox: Tab avanza al siguiente encabezado (y verifica de paso que
+  // el panel abierto no mete elementos en el orden de tabulación).
+  // WebKit/Safari: por diseño de la plataforma, Tab NO enfoca <button> salvo que
+  // "Full Keyboard Access" esté activo (ajuste de macOS) — NO es un defecto de la
+  // app. El patrón ARIA de accordion define ArrowDown como navegación entre
+  // encabezados (foco roving dirigido por JS), que funciona en los 3 motores; en
+  // WebKit verificamos con esa tecla, la canónica del patrón.
+  await triggers.nth(2).focus();
+  await page.keyboard.press(browserName === "webkit" ? "ArrowDown" : "Tab");
   await expect(triggers.nth(3)).toBeFocused();
 
   guard.assertClean();
