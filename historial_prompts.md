@@ -27,3 +27,4 @@
 | 2026-07-21 23:24:12 | 018 | 018-seo-og-por-codigo-json-ld-sitemap-ro | sonnet | claude | 576.1 | ✅ éxito | fase=frontend; cap=ESTANDAR; archivos_modificados=7 |
 | 2026-07-24 14:24:57 | 019 | 019-qa-gate-del-producto-animaciones-acc | opus | claude | 697.8 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=59 |
 | 2026-07-24 19:49:49 | 020 | 020-qa-integral-contra-el-ldd-cross-engi | opus | claude | 150.6 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=1 |
+| 2026-07-24 20:10:41 | 021 | 021-build-de-produccion-cierre-de-fase-1 | opus | claude | 1248.5 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=79 |
