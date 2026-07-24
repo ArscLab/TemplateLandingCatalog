@@ -26,3 +26,4 @@
 | 2026-07-21 22:28:30 | 017 | 017-detalle-del-vehiculo-gallery-speclis | opus | claude | 1903.0 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=14 |
 | 2026-07-21 23:24:12 | 018 | 018-seo-og-por-codigo-json-ld-sitemap-ro | sonnet | claude | 576.1 | ✅ éxito | fase=frontend; cap=ESTANDAR; archivos_modificados=7 |
 | 2026-07-24 14:24:57 | 019 | 019-qa-gate-del-producto-animaciones-acc | opus | claude | 697.8 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=59 |
+| 2026-07-24 19:49:49 | 020 | 020-qa-integral-contra-el-ldd-cross-engi | opus | claude | 150.6 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=1 |
