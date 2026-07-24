@@ -25,3 +25,4 @@
 | 2026-07-21 21:56:44 | 016 | 016-catalogo-vehiculos-filtersidebar-por | opus | claude | 765.8 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=8 |
 | 2026-07-21 22:28:30 | 017 | 017-detalle-del-vehiculo-gallery-speclis | opus | claude | 1903.0 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=14 |
 | 2026-07-21 23:24:12 | 018 | 018-seo-og-por-codigo-json-ld-sitemap-ro | sonnet | claude | 576.1 | ✅ éxito | fase=frontend; cap=ESTANDAR; archivos_modificados=7 |
+| 2026-07-24 14:24:57 | 019 | 019-qa-gate-del-producto-animaciones-acc | opus | claude | 697.8 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=59 |
