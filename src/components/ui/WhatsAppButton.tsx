@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
 import { detalleCtaVendido, detalleCtaWhatsapp, type Vehiculo } from "@/content/vehiculos";
 import { site } from "@/content/site";
@@ -21,6 +21,10 @@ import { Button } from "@/components/ui/Button";
 export function WhatsAppButton({ vehiculo }: { vehiculo: Vehiculo }) {
   const inlineRef = useRef<HTMLAnchorElement>(null);
   const [showFloating, setShowFloating] = useState(false);
+  const reduced = useReducedMotion() ?? false;
+  // Bajo reduced-motion el flotante aparece sin desplazarse (sólo fade), además
+  // de no pulsar (ver anillo `motion-safe:animate-ping` más abajo).
+  const enterY = reduced ? 0 : 16;
 
   const vendido = vehiculo.estado === "vendido";
   const label = vendido ? detalleCtaVendido : detalleCtaWhatsapp;
@@ -76,9 +80,9 @@ export function WhatsAppButton({ vehiculo }: { vehiculo: Vehiculo }) {
       <AnimatePresence>
         {showFloating && (
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: enterY }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
+            exit={{ opacity: 0, y: enterY }}
             transition={{ duration: 0.2 }}
             className="fixed bottom-6 right-6 z-flotante"
           >

@@ -4,10 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { mkdir, appendFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { ZodError } from "zod";
+import { z, type ZodError } from "zod";
 import {
-  leadContactoSchema,
-  leadTasacionSchema,
   frmErrNombre,
   frmErrTelefono,
   frmErrEmail,
@@ -18,6 +16,37 @@ import {
   frmErrorBanner,
   type Lead,
 } from "@/content/leads";
+
+/* Esquemas de validación (server-only). Viven aquí —y no en `content/leads.ts`—
+   para que zod no entre en el bundle cliente: los formularios importan copy de
+   content/leads y arrastraban toda la librería (~70KB gz) al first-load JS. */
+const leadContactoSchema = z.object({
+  nombre: z.string().min(2).max(60),
+  telefono: z
+    .string()
+    .regex(/^[\d\s+]+$/)
+    .min(7)
+    .max(20),
+  email: z.string().email().optional().or(z.literal("")),
+  mensaje: z.string().min(5).max(600),
+  privacidad: z.literal(true),
+  website: z.literal("").optional(),
+});
+
+const leadTasacionSchema = z.object({
+  nombre: z.string().min(2).max(60),
+  telefono: z
+    .string()
+    .regex(/^[\d\s+]+$/)
+    .min(7)
+    .max(20),
+  marcaAuto: z.string().min(2).max(40),
+  modeloAuto: z.string().min(1).max(60),
+  anioAuto: z.number().int().min(1990).max(2026),
+  kmAuto: z.number().int().min(0).max(1000000),
+  privacidad: z.literal(true),
+  website: z.literal("").optional(),
+});
 
 /* LIB — Server Actions de leads (FRM-01 contacto / FRM-02 tasación).
    Mutación segura por Server Action (ARQUITECTURA.md §5): validación con zod

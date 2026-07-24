@@ -9,10 +9,11 @@ import { HeroAtmosphere } from "@/lib/assets/HeroAtmosphere";
 import { QuickSearch } from "@/components/ui/QuickSearch";
 import { Reveal } from "@/components/blocks/Reveal";
 
-/* SEC-01 — Hero (skin final, ANM-01). VehicleRender destacado grande sobre
+/* SEC-01 — Hero (skin final). VehicleRender destacado grande sobre
    HeroAtmosphere; H1 display fluido; QuickSearch funcional (CMP-14) que navega
-   a /vehiculos?... El contenido entra con Reveal (opacity/translateY, respeta
-   reduced-motion). Above-the-fold a 1440×900: badge + H1 + subheadline + CTAs +
+   a /vehiculos?... El contenido usa `Reveal eager`: al ser above-the-fold pinta
+   VISIBLE desde el SSR (sin gating opacity:0) para no retrasar el LCP hasta la
+   hidratación de Framer. Above-the-fold a 1440×900: badge + H1 + subheadline + CTAs +
    los 3 campos del buscador quedan visibles sin scroll; el render puede
    recortarse. Mobile: apilado. md+: 58/42 con el render a la derecha. */
 export function Hero() {
@@ -25,7 +26,7 @@ export function Hero() {
     <section className="relative overflow-hidden border-b border-border">
       <HeroAtmosphere />
       <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-12 md:grid-cols-12 md:gap-8 md:px-8 md:py-16 lg:py-20">
-        <Reveal className="flex flex-col gap-5 md:col-span-7 md:gap-6">
+        <Reveal eager className="flex flex-col gap-5 md:col-span-7 md:gap-6">
           <Badge variant="anuncio" className="w-fit">
             {badgeTexto}
           </Badge>
@@ -46,7 +47,7 @@ export function Hero() {
           <QuickSearch />
         </Reveal>
 
-        <Reveal delay={0.1} className="md:col-span-5">
+        <Reveal eager className="md:col-span-5">
           {media && (
             <VehicleRender
               carroceria={media.carroceria}

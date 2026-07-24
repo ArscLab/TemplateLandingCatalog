@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/lib/assets/Logo";
@@ -13,10 +13,28 @@ import type { Nav } from "@/content/nav";
 /* CMP-08 — MobileMenu. Drawer accesible sobre Radix Dialog (focus trap, Esc y
    cierre por overlay los provee Radix), animado con spring de Framer Motion
    (ANM-04: translateX 100% → 0). `forceMount` + AnimatePresence permiten animar
-   también la SALIDA antes de que Radix desmonte el portal. */
+   también la SALIDA antes de que Radix desmonte el portal. Bajo
+   prefers-reduced-motion no hay traslación: el drawer sólo funde por opacidad
+   (mismo criterio que Modal/ANM-05). */
 export function MobileMenu({ nav, whatsappUrl }: { nav: Nav; whatsappUrl: string }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const reduced = useReducedMotion() ?? false;
+
+  // Bajo reduced-motion el drawer aparece/desaparece sin desplazarse (sólo fade).
+  const drawerMotion = reduced
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 },
+        transition: { duration: 0.2 },
+      }
+    : {
+        initial: { x: "100%" },
+        animate: { x: 0 },
+        exit: { x: "100%" },
+        transition: { type: "spring" as const, stiffness: 320, damping: 34 },
+      };
 
   const linkBase =
     "block rounded-md px-3 transition-colors duration-base hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -50,10 +68,7 @@ export function MobileMenu({ nav, whatsappUrl }: { nav: Nav; whatsappUrl: string
 
             <Dialog.Content asChild forceMount aria-describedby={undefined}>
               <motion.div
-                initial={{ x: "100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "100%" }}
-                transition={{ type: "spring", stiffness: 320, damping: 34 }}
+                {...drawerMotion}
                 className="fixed inset-y-0 right-0 z-modal flex w-full max-w-xs flex-col gap-6 border-l border-border bg-background p-6 shadow-lg"
               >
                 <div className="flex items-center justify-between">

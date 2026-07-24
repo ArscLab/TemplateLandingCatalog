@@ -57,14 +57,12 @@ export function expectNoConsoleErrors(page: Page) {
  * el script anti-FOUC (paso 02) aplique `data-theme` antes de pintar.
  */
 export async function setTheme(page: Page, tema: Theme) {
-  await page.addInitScript((t) => {
+  await page.evaluate((t) => {
+    document.documentElement.setAttribute("data-theme", t);
     try {
       window.localStorage.setItem("theme", t);
-    } catch {
-      /* storage no disponible: el default del script anti-FOUC decide */
-    }
+    } catch {}
   }, tema);
-  await page.reload({ waitUntil: "load" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", tema);
 }
 

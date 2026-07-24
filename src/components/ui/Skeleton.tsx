@@ -13,13 +13,15 @@ const variantClasses: Record<SkeletonVariant, string> = {
   image: "aspect-video w-full rounded-lg",
 };
 
-/* CMP-06 — Skeleton de carga (ANM-11 shimmer se conecta en un paso posterior;
-   por ahora animate-pulse). aria-hidden: es placeholder puramente visual. */
+/* CMP-06 — Skeleton de carga (ANM-11). Placeholder con shimmer por `animate-pulse`
+   (opacidad, propiedad de compositor — nunca layout). `motion-safe:` lo apaga bajo
+   prefers-reduced-motion: el placeholder queda estático. aria-hidden: es puramente
+   visual. */
 export function Skeleton({ variant = "text", className, ...props }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse bg-muted", variantClasses[variant], className)}
+      className={cn("bg-muted motion-safe:animate-pulse", variantClasses[variant], className)}
       {...props}
     />
   );

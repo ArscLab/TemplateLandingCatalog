@@ -1,4 +1,8 @@
-import { z } from "zod";
+/* Tipos + copy de leads (CMS-Ready). Los esquemas de validación zod NO viven
+   aquí: se movieron a la Server Action (`lib/actions/leads.ts`, server-only)
+   porque los formularios cliente (ContactForm/TasacionForm) importan de este
+   módulo y arrastraban zod (~70KB gz) al bundle inicial. `Lead` es un tipo puro
+   (se borra en compilación) y modela la futura colección 1:1, así que se queda. */
 
 export type Lead = {
   form_type: "contacto" | "tasacion";
@@ -15,29 +19,6 @@ export type Lead = {
   createdAt: string;
   userAgent?: string;
 };
-
-export const leadContactoSchema = z.object({
-  nombre: z.string().min(2).max(60),
-  telefono: z.string().regex(/^[\d\s+]+$/).min(7).max(20),
-  email: z.string().email().optional().or(z.literal("")),
-  mensaje: z.string().min(5).max(600),
-  privacidad: z.literal(true),
-  website: z.literal("").optional(),
-});
-
-export const leadTasacionSchema = z.object({
-  nombre: z.string().min(2).max(60),
-  telefono: z.string().regex(/^[\d\s+]+$/).min(7).max(20),
-  marcaAuto: z.string().min(2).max(40),
-  modeloAuto: z.string().min(1).max(60),
-  anioAuto: z.number().int().min(1990).max(2026),
-  kmAuto: z.number().int().min(0).max(1000000),
-  privacidad: z.literal(true),
-  website: z.literal("").optional(),
-});
-
-export type LeadContacto = z.infer<typeof leadContactoSchema>;
-export type LeadTasacion = z.infer<typeof leadTasacionSchema>;
 
 /* SEC-08 — CTA de contacto (home). El envío real (Server Action) llega en el
    prompt 15; acá sólo el copy del bloque y las labels del placeholder visual. */
