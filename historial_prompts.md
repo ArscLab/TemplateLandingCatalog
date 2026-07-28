@@ -30,3 +30,4 @@
 | 2026-07-24 20:10:41 | 021 | 021-build-de-produccion-cierre-de-fase-1 | opus | claude | 1248.5 | ✅ éxito | fase=frontend; cap=ALTO; archivos_modificados=79 |
 | 2026-07-28 23:04:22 | 000 | etapa-cdd | opus | claude | 456.9 | ✅ éxito | Done. `CDD.md` is written at the repo root — a complete, closed, buildable CMS Design Document. No code files were touched.  ## Qué contiene el CDD  * |
 | 2026-07-28 23:14:33 | 000 | etapa-cms_prompts | opus | claude | 610.2 | ✅ éxito | Listo. Escribí toda la respuesta en `prompts-cms-raw.md` en la raíz del proyecto. El documento contiene:  1. **Resumen de arquitectura técnica** — ver |
+| 2026-07-28 23:27:57 | 001 | 001-instalacion-e-integracion-base-de-pa | opus | claude | 800.6 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=24 |
