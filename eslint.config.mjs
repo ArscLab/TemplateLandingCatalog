@@ -35,6 +35,7 @@ export default [
       "playwright-report/**",
       "test-results/**",
       "shots/**",
+      "src/payload-types.ts",
     ],
   },
   {

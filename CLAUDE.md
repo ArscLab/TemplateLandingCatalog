@@ -11,11 +11,36 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 2. Fase actual
 
-- **Fase 1 — Frontend (en curso):** solo `(frontend)`, componentes, bloques y
+- **Fase 2 — CMS (en curso):** integración de Payload CMS + PostgreSQL sobre el frontend YA APROBADO. El shape de datos de `src/content/` es el contrato: las colecciones lo replican 1:1 y los seeds provienen de sus valores. Prohibido rediseñar la UI aprobada.
+- ~~Fase 1 — Frontend (terminada y aprobada)~~: solo `(frontend)`, componentes, bloques y
   `src/content/` tipado. NO instalar Payload, NO crear `(payload)` ni `src/collections/`
   ni tocar bases de datos: eso ocurre en la Fase 2, tras la revisión humana.
 
 ## 3. Estado del proyecto / sistemas implementados
+
+**Paso 022 completo — Instalación e integración base de Payload 3 + colección `users` + `/admin` (INICIO Fase 2).**
+Payload **3.86.0** nativo en el mismo proyecto Next 16 (`payload`, `@payloadcms/db-postgres`, `@payloadcms/next`,
+`@payloadcms/translations`, `graphql@16.14.2`, `sharp@0.35.3` — **todas fijadas exactas, sin `^`**; **Lexical NO instalado**
+por decisión del CDD). **Postgres 16** por Docker (`docker-compose.yml`, único servicio `postgres`, `pgdata`, healthcheck
+`pg_isready`, **`healthy` verificado**). **Config mínima:** `src/payload.config.ts` (adapter postgres `push: true` para dev,
+`i18n` con locale `es` de `@payloadcms/translations/languages/es` + `fallbackLanguage: 'es'`, `titleSuffix '— Vértice
+Automotores'`, `typescript.outputFile → src/payload-types.ts`), única colección `src/collections/Users.ts` (auth, campos
+`name` + `role` admin/editor, access por rol). **Grupo `(payload)` aislado:** `layout.tsx` (RootLayout de Payload, importa
+SOLO `@payloadcms/next/css` + su `importMap.js` — **cero imports de `(frontend)`/tokens/fuentes**, verificado: `bg-background`
+y `tokens.css` = 0 en el HTML del admin; el `data-theme` presente es el propio de Payload), `admin/[[...segments]]/page.tsx`
++ `not-found.tsx`, `admin/importMap.js`, `api/[...slug]/route.ts` (REST), `api/graphql/route.ts`, `api/graphql-playground/route.ts`.
+`next.config.ts` **nuevo** (Fase 1 no tenía) envuelto con `withPayload({})`. **DECISIÓN CLAVE:** se agregó `"type": "module"`
+a `package.json` — el loader tsx bundled de Payload **no resuelve imports `.ts` relativos** en un proyecto CommonJS (fallaba
+`generate:types` con `Cannot find module './collections/Users'`); es el setup canónico de Payload 3. Consecuencia: `lighthouserc.js`
+(usa `module.exports`) **renombrado a `lighthouserc.cjs`** (lhci lo autodescubre) para seguir funcionando bajo ESM. `@payload-config`
+→ `./src/payload.config.ts` en `tsconfig.json`. `payload-types.ts` ignorado en ESLint (archivo generado). Envs de Payload en
+`.env.example`/`.env` **SIN `NEXT_PUBLIC_`** (`DATABASE_URI`, `PAYLOAD_SECRET`, `PAYLOAD_ADMIN_EMAIL`, `PAYLOAD_ADMIN_PASSWORD`;
+`.env` gitignored, secret real de 48 chars). Scripts nuevos: `payload`, `generate:types`. **Verificado end-to-end en `next dev`:**
+`/admin` → **HTTP 200** (schema pusheado a Postgres), primer usuario admin creado (`POST /api/users/first-register` → "Primer
+usuario registrado exitosamente" — confirma i18n `es`), **login OK** (`POST /api/users/login` → "Autenticación Exitosa", `role:
+admin`, token emitido). **Frontend intacto:** `/` y `/vehiculos` → 200. **Gates verdes:** `generate:types` OK, typecheck **0**,
+lint **0** (limpio), **smoke Fase 1 60/60 passed**. NO se tocó `(frontend)`, `src/content/*`, componentes ni textos. Colecciones
+02–05 y globals/seed/migración quedan para los pasos siguientes. **Graphify:** 754 nodos · 907 aristas · 94 comunidades.
 
 **Paso 021 completo — Build de producción + CIERRE de Fase 1. LISTO PARA EL GATE DE REVISIÓN HUMANA.** Lista blanca
 respetada (README.md, REVISION.md, gating `_dev`, CLAUDE.md; sin features, sin Payload). **Build prod limpio**
@@ -52,33 +77,8 @@ CORS reales. (2) **`e2e/content-sections.spec.ts` — accordion teclado:** Safar
 "Full Keyboard Access" (ajuste de macOS) — NO es defecto de la app; el test usa la tecla canónica del patrón ARIA de
 accordion (**ArrowDown**, foco roving por JS) en WebKit y mantiene **Tab** en Chromium/Firefox. (3) **`src/lib/utils.ts` —
 BUG real de `cn`/tailwind-merge:** `twMerge` no conocía los tokens de tipografía propios (`text-display/h1/h2/h3` de
-`tailwind.config.ts`), los trataba como `text-<color>` y **eliminaba el color** al combinar (`cn("text-foreground",
-"text-h3")` perdía `text-foreground`); el `PriceTag` quedaba con color heredado y **fallaba contraste AA (axe) en WebKit
-dark** (fg #1a1c1f/bg #14181d, ratio 1.04). Fix central: `extendTailwindMerge` registra `display/h1/h2/h3` en el grupo
-`font-size` → el color sobrevive en todo el codebase. **Resultados verdes:** `test:e2e` **cross-engine 299 passed + 1
-flaky** (chromium overlay, pasa al reintento — flake de carga, verificado 5/5 en aislamiento) **× 3 motores**;
-`test:a11y` **27 passed**; `test:lh` exit 0 — **Perf 95/96/96 · A11y 100/98/100 · BP 100/100/100 · SEO 100/100/100**
-(budgets §10 verdes), **CLS 0 · TBT 8-34ms** (asertos duros ✓), **LCP 2.77-2.94s** simulado en `warn` (mismo artefacto
-Lantern del paso 019, real ~140ms); lint 0, typecheck 0, check:tokens OK, check:content OK. **PENDIENTE justificado
-(heredado):** LCP lab-simulado 2.8-2.9s vs 2.5s (real 140ms). **REVISION.md se cierra en el paso 021.**
-
-**DoD §13 (checklist verificado con evidencia):**
-- ✅ **TXT tal cual, cero lorem/TBD** → `check:content` OK (104/104 TXT, sin faltantes injustificados) + `check:tokens` OK.
-- ✅ **FRM-01/FRM-02 escriben lead válido y redirigen a `/gracias`** → `e2e/forms.spec.ts` lee `data/leads.jsonl` y valida
-  `form_type` contacto/tasacion + `waitForURL(/\/gracias/)`.
-- ✅ **Ambos temas AA** → axe 0 serias/críticas en dark+light (`a11y.spec.ts` + `qa-gate.spec.ts`, 3 motores).
-- ✅ **Responsive paridad 320/390/768/1440/1920, cero scroll horizontal** → `qa-gate.spec.ts` (`scrollWidth ≤ clientWidth`
-  en /, /vehiculos, detalle × 5 anchos × 3 motores).
-- ✅ **Filtros de `/vehiculos` en URL, server-render, compartibles** → `catalog.spec.ts` (`?marca=`, `?estado=`,
-  multi-valor, URL compartible server-rendered).
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
-
-## Graphify
-
-Grafo actualizado al cierre del paso 021 (`graphify . --update --code-only`): **688 nodos, 836 aristas, 81
-comunidades** (1 archivo de código nuevo: `_dev/layout.tsx` —gating de producción—). Consultable con
-`graphify query "<pregunta>"` / `graphify explain "<X>"` (también vía MCP `graphify`, `.mcp.json`).
 
 ## Inventario Físico de Archivos
 
@@ -87,24 +87,24 @@ comunidades** (1 archivo de código nuevo: `_dev/layout.tsx` —gating de produc
 - `.env.example`
 - `.gitignore`
 - `.lighthouseci/assertion-results.json`
-- `.lighthouseci/lhr-1784906592475.html`
-- `.lighthouseci/lhr-1784906592475.json`
-- `.lighthouseci/lhr-1784906604297.html`
-- `.lighthouseci/lhr-1784906604297.json`
-- `.lighthouseci/lhr-1784906615272.html`
-- `.lighthouseci/lhr-1784906615272.json`
-- `.lighthouseci/lhr-1784906625764.html`
-- `.lighthouseci/lhr-1784906625764.json`
-- `.lighthouseci/lhr-1784906636331.html`
-- `.lighthouseci/lhr-1784906636331.json`
-- `.lighthouseci/lhr-1784906646859.html`
-- `.lighthouseci/lhr-1784906646859.json`
-- `.lighthouseci/lhr-1784906657353.html`
-- `.lighthouseci/lhr-1784906657353.json`
-- `.lighthouseci/lhr-1784906667841.html`
-- `.lighthouseci/lhr-1784906667841.json`
-- `.lighthouseci/lhr-1784906678380.html`
-- `.lighthouseci/lhr-1784906678380.json`
+- `.lighthouseci/lhr-1784923695705.html`
+- `.lighthouseci/lhr-1784923695705.json`
+- `.lighthouseci/lhr-1784923706443.html`
+- `.lighthouseci/lhr-1784923706443.json`
+- `.lighthouseci/lhr-1784923716832.html`
+- `.lighthouseci/lhr-1784923716832.json`
+- `.lighthouseci/lhr-1784923727220.html`
+- `.lighthouseci/lhr-1784923727220.json`
+- `.lighthouseci/lhr-1784923737532.html`
+- `.lighthouseci/lhr-1784923737532.json`
+- `.lighthouseci/lhr-1784923748021.html`
+- `.lighthouseci/lhr-1784923748021.json`
+- `.lighthouseci/lhr-1784923758435.html`
+- `.lighthouseci/lhr-1784923758435.json`
+- `.lighthouseci/lhr-1784923769522.html`
+- `.lighthouseci/lhr-1784923769522.json`
+- `.lighthouseci/lhr-1784923781075.html`
+- `.lighthouseci/lhr-1784923781075.json`
 - `.lighthouseci/localhost--2026_07_24_03_51_37.report.html`
 - `.lighthouseci/localhost--2026_07_24_03_51_37.report.json`
 - `.lighthouseci/localhost--2026_07_24_03_51_48.report.html`
@@ -123,6 +123,18 @@ comunidades** (1 archivo de código nuevo: `_dev/layout.tsx` —gating de produc
 - `.lighthouseci/localhost--2026_07_24_15_23_16.report.json`
 - `.lighthouseci/localhost--2026_07_24_15_23_27.report.html`
 - `.lighthouseci/localhost--2026_07_24_15_23_27.report.json`
+- `.lighthouseci/localhost--2026_07_24_20_06_06.report.html`
+- `.lighthouseci/localhost--2026_07_24_20_06_06.report.json`
+- `.lighthouseci/localhost--2026_07_24_20_06_17.report.html`
+- `.lighthouseci/localhost--2026_07_24_20_06_17.report.json`
+- `.lighthouseci/localhost--2026_07_24_20_06_28.report.html`
+- `.lighthouseci/localhost--2026_07_24_20_06_28.report.json`
+- `.lighthouseci/localhost--2026_07_24_20_08_07.report.html`
+- `.lighthouseci/localhost--2026_07_24_20_08_07.report.json`
+- `.lighthouseci/localhost--2026_07_24_20_08_18.report.html`
+- `.lighthouseci/localhost--2026_07_24_20_08_18.report.json`
+- `.lighthouseci/localhost--2026_07_24_20_08_28.report.html`
+- `.lighthouseci/localhost--2026_07_24_20_08_28.report.json`
 - `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_09.report.html`
 - `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_09.report.json`
 - `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_19.report.html`
@@ -141,6 +153,18 @@ comunidades** (1 archivo de código nuevo: `_dev/layout.tsx` —gating de produc
 - `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_48.report.json`
 - `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_58.report.html`
 - `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_58.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_38.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_38.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_48.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_48.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_59.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_59.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_39.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_39.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_49.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_49.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_59.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_59.report.json`
 - `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_52_40.report.html`
 - `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_52_40.report.json`
 - `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_52_51.report.html`
@@ -159,11 +183,27 @@ comunidades** (1 archivo de código nuevo: `_dev/layout.tsx` —gating de produc
 - `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_19.report.json`
 - `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_30.report.html`
 - `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_30.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_11.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_11.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_24.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_24.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_36.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_36.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_10.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_10.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_21.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_21.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_32.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_32.report.json`
 - `.lighthouseci/manifest.json`
 - `.mcp.json`
 - `ARQUITECTURA.md`
+- `CDD.md`
 - `CLAUDE.md`
 - `LDD.md`
+- `README.md`
+- `REVISION.md`
+- `code-digest.md`
 - `data/leads.jsonl`
 - `data/strings.json`
 - `design-system/catalogoauto/MASTER.md`
@@ -204,44 +244,4 @@ comunidades** (1 archivo de código nuevo: `_dev/layout.tsx` —gating de produc
 - `prompts/012-hero-quicksearch-skin-final-sec-01.md`
 - `prompts/013-catalogo-destacado-vehiclecard-barra.md`
 - `prompts/014-como-funciona-diferenciales-testimon.md`
-- `prompts/015-formularios-end-to-end-pagina-de-gra.md`
-- `prompts/016-catalogo-vehiculos-filtersidebar-por.md`
-- `prompts/017-detalle-del-vehiculo-gallery-speclis.md`
-- `prompts/018-seo-og-por-codigo-json-ld-sitemap-ro.md`
-- `prompts/019-qa-gate-del-producto-animaciones-acc.md`
-- `prompts/020-qa-integral-contra-el-ldd-cross-engi.md`
-- `prompts/021-build-de-produccion-cierre-de-fase-1.md`
-- `prompts-raw.md`
-- `public/fonts/OFL.txt`
-- `public/fonts/space-grotesk-latin-ext-wght-normal.woff2`
-- `public/fonts/space-grotesk-latin-wght-normal.woff2`
-- `run-local.sh`
-- `scripts/check-content.ts`
-- `scripts/check-tokens.sh`
-- `src/app/(frontend)/error.tsx`
-- `src/app/(frontend)/globals.css`
-- `src/app/(frontend)/icon.svg`
-- `src/app/(frontend)/layout.tsx`
-- `src/app/(frontend)/not-found.tsx`
-- `src/app/(frontend)/opengraph-image.tsx`
-- `src/app/(frontend)/page.tsx`
-- `src/app/(frontend)/sitemap.ts`
-- `src/app/(frontend)/tokens.css`
-- `src/app/robots.ts`
-- `src/components/blocks/ContactCta.tsx`
-- `src/components/blocks/ContactForm.tsx`
-- `src/components/blocks/Differentiators.tsx`
-- `src/components/blocks/Faq.tsx`
-- `src/components/blocks/FeaturedCatalog.tsx`
-- `src/components/blocks/Hero.tsx`
-- `src/components/blocks/HowItWorks.tsx`
-- `src/components/blocks/Related.tsx`
-- `src/components/blocks/Reveal.tsx`
-- `src/components/blocks/TasacionForm.tsx`
-- `src/components/blocks/Testimonials.tsx`
-- `src/components/blocks/TrustBar.tsx`
-- `src/components/ui/Accordion.tsx`
-- `src/components/ui/Avatar.tsx`
-- `src/components/ui/Badge.tsx`
-- `src/components/ui/Button.tsx`
 - `… (inventario truncado)`

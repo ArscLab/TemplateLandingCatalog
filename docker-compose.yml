@@ -1,0 +1,21 @@
+# Fase 2 — CMS. Por ahora solo el servicio de base de datos.
+# El servicio `app` (Next standalone) se agrega en el paso de empaquetado (§7 CDD).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vertice
+      POSTGRES_PASSWORD: vertice
+      POSTGRES_DB: vertice
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vertice"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
