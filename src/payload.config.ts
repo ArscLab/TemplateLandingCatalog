@@ -8,8 +8,13 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { Leads } from './collections/Leads'
 import { Vehiculos } from './collections/Vehiculos'
 import { Marcas } from './collections/Marcas'
+import { Features } from './collections/Features'
+import { Steps } from './collections/Steps'
+import { Testimonials } from './collections/Testimonials'
+import { Faq } from './collections/Faq'
 import { SearchRangosAnio } from './collections/SearchRangosAnio'
 import { SearchRangosPrecio } from './collections/SearchRangosPrecio'
 
@@ -20,7 +25,7 @@ export default buildConfig({
     user: 'users',
     meta: { titleSuffix: '— Vértice Automotores' },
   },
-  collections: [Users, Media, Vehiculos, Marcas, SearchRangosAnio, SearchRangosPrecio],
+  collections: [Users, Media, Leads, Vehiculos, Marcas, Features, Steps, Testimonials, Faq, SearchRangosAnio, SearchRangosPrecio],
   globals: [],
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URI },

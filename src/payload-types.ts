@@ -69,8 +69,13 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    leads: Lead;
     vehiculos: Vehiculo;
     marcas: Marca;
+    features: Feature;
+    steps: Step;
+    testimonials: Testimonial;
+    faq: Faq;
     searchRangosAnio: SearchRangosAnio;
     searchRangosPrecio: SearchRangosPrecio;
     'payload-kv': PayloadKv;
@@ -82,8 +87,13 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    leads: LeadsSelect<false> | LeadsSelect<true>;
     vehiculos: VehiculosSelect<false> | VehiculosSelect<true>;
     marcas: MarcasSelect<false> | MarcasSelect<true>;
+    features: FeaturesSelect<false> | FeaturesSelect<true>;
+    steps: StepsSelect<false> | StepsSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    faq: FaqSelect<false> | FaqSelect<true>;
     searchRangosAnio: SearchRangosAnioSelect<false> | SearchRangosAnioSelect<true>;
     searchRangosPrecio: SearchRangosPrecioSelect<false> | SearchRangosPrecioSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -173,6 +183,28 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads".
+ */
+export interface Lead {
+  id: number;
+  formType: 'contacto' | 'tasacion';
+  nombre: string;
+  telefono: string;
+  email?: string | null;
+  mensaje?: string | null;
+  vehiculoInteres?: string | null;
+  marcaAuto?: string | null;
+  modeloAuto?: string | null;
+  anioAuto?: number | null;
+  kmAuto?: number | null;
+  privacidad: boolean;
+  userAgent?: string | null;
+  status: 'nuevo' | 'contactado' | 'descartado';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "vehiculos".
  */
 export interface Vehiculo {
@@ -229,6 +261,84 @@ export interface Marca {
   order?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "features".
+ */
+export interface Feature {
+  id: number;
+  /**
+   * ID de negocio, p.ej. feat-001 — no editable tras crear
+   */
+  codigo: string;
+  /**
+   * Nombre exacto del icono de lucide-react, p.ej. RefreshCw
+   */
+  icono: string;
+  titulo: string;
+  texto: string;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "steps".
+ */
+export interface Step {
+  id: number;
+  numero: number;
+  /**
+   * Nombre exacto del icono de lucide-react, p.ej. CheckCircle
+   */
+  icono: string;
+  titulo: string;
+  texto: string;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: number;
+  /**
+   * ID de negocio, p.ej. test-001 — no editable tras crear
+   */
+  codigo: string;
+  nombre: string;
+  ubicacion: string;
+  texto: string;
+  /**
+   * Semilla para generar avatar, p.ej. nombre o email
+   */
+  avatarSeed: string;
+  rating: number;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faq".
+ */
+export interface Faq {
+  id: number;
+  /**
+   * ID de negocio, p.ej. faq-001 — no editable tras crear
+   */
+  codigo: string;
+  pregunta: string;
+  respuesta: string;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -297,12 +407,32 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'leads';
+        value: number | Lead;
+      } | null)
+    | ({
         relationTo: 'vehiculos';
         value: number | Vehiculo;
       } | null)
     | ({
         relationTo: 'marcas';
         value: number | Marca;
+      } | null)
+    | ({
+        relationTo: 'features';
+        value: number | Feature;
+      } | null)
+    | ({
+        relationTo: 'steps';
+        value: number | Step;
+      } | null)
+    | ({
+        relationTo: 'testimonials';
+        value: number | Testimonial;
+      } | null)
+    | ({
+        relationTo: 'faq';
+        value: number | Faq;
       } | null)
     | ({
         relationTo: 'searchRangosAnio';
@@ -398,6 +528,27 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads_select".
+ */
+export interface LeadsSelect<T extends boolean = true> {
+  formType?: T;
+  nombre?: T;
+  telefono?: T;
+  email?: T;
+  mensaje?: T;
+  vehiculoInteres?: T;
+  marcaAuto?: T;
+  modeloAuto?: T;
+  anioAuto?: T;
+  kmAuto?: T;
+  privacidad?: T;
+  userAgent?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "vehiculos_select".
  */
 export interface VehiculosSelect<T extends boolean = true> {
@@ -439,6 +590,62 @@ export interface MarcasSelect<T extends boolean = true> {
   order?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "features_select".
+ */
+export interface FeaturesSelect<T extends boolean = true> {
+  codigo?: T;
+  icono?: T;
+  titulo?: T;
+  texto?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "steps_select".
+ */
+export interface StepsSelect<T extends boolean = true> {
+  numero?: T;
+  icono?: T;
+  titulo?: T;
+  texto?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  codigo?: T;
+  nombre?: T;
+  ubicacion?: T;
+  texto?: T;
+  avatarSeed?: T;
+  rating?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faq_select".
+ */
+export interface FaqSelect<T extends boolean = true> {
+  codigo?: T;
+  pregunta?: T;
+  respuesta?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

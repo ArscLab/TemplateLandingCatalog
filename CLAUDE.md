@@ -18,6 +18,22 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 024 completo — Colecciones de home + `leads` (5 nuevas colecciones repetibles + persistencia de formularios).**
+5 colecciones nuevas creadas en `src/collections/`: `Features` (versions.drafts, grupo Home), `Steps` (público, grupo Home),
+`Testimonials` (versions.drafts, grupo Home, default columns), `Faq` (versions.drafts, grupo Home), `Leads` (timestamps,
+grupo Contactos, acceso autenticado, sin read público). Registradas en `payload.config.ts` con orden final del CDD:
+[Users, Media, Leads, Vehiculos, Marcas, Features, Steps, Testimonials, Faq, SearchRangosAnio, SearchRangosPrecio].
+**Features/Steps/Testimonials/Faq:** campos idénticos a spec — `codigo` (unique, no-update), `icono` (lucide), `titulo`/`pregunta`,
+texto/respuesta, `order` (step 1). **Testimonials:** min/max rating 1-5, defaultColumns ['nombre','ubicacion','rating'].
+**Steps:** access read=public (único que lo es). **Leads — persistencia de formularios:** 
+campos condicionales funcionales (`admin.condition` según `formType`): `mensaje`/`vehiculoInteres` solo si contacto,
+`marcaAuto`/`modeloAuto`/`anioAuto`/`kmAuto` solo si tasacion. `userAgent` readOnly, `status` defaultValue 'nuevo', 
+`privacidad` required, `formType` select (contacto|tasacion). **Acceso:** Leads NO es público — access.read=authenticated,
+verificado con curl sin sesión → "No tienes permiso para realizar esta acción."; Features/Testimonials/Faq retornan
+solo publicados a público (readPublished), autenticados ven drafts. Steps 100% público. 
+**Verificado:** `generate:types` OK, typecheck 0, lint 0, smoke 60/60 passed (frontend sin tocar). 
+Condicionales de campos visibles en admin. No se migró UI ni src/content. **Graphify:** 798 nodos · 954 aristas · 83 comunidades.
+
 **Paso 023 completo — Colecciones de catálogo: `vehiculos`, `marcas`, rangos de búsqueda y `media`.**
 5 colecciones nuevas registradas en `payload.config.ts` (orden: `Users, Media, Vehiculos, Marcas, SearchRangosAnio,
 SearchRangosPrecio` — `Leads`/`Features`/`Steps`/`Testimonials`/`Faq` quedan para pasos siguientes, respetando el orden
@@ -53,30 +69,6 @@ Automotores'`, `typescript.outputFile → src/payload-types.ts`), única colecci
 SOLO `@payloadcms/next/css` + su `importMap.js` — **cero imports de `(frontend)`/tokens/fuentes**, verificado: `bg-background`
 y `tokens.css` = 0 en el HTML del admin; el `data-theme` presente es el propio de Payload), `admin/[[...segments]]/page.tsx`
 + `not-found.tsx`, `admin/importMap.js`, `api/[...slug]/route.ts` (REST), `api/graphql/route.ts`, `api/graphql-playground/route.ts`.
-`next.config.ts` **nuevo** (Fase 1 no tenía) envuelto con `withPayload({})`. **DECISIÓN CLAVE:** se agregó `"type": "module"`
-a `package.json` — el loader tsx bundled de Payload **no resuelve imports `.ts` relativos** en un proyecto CommonJS (fallaba
-`generate:types` con `Cannot find module './collections/Users'`); es el setup canónico de Payload 3. Consecuencia: `lighthouserc.js`
-(usa `module.exports`) **renombrado a `lighthouserc.cjs`** (lhci lo autodescubre) para seguir funcionando bajo ESM. `@payload-config`
-→ `./src/payload.config.ts` en `tsconfig.json`. `payload-types.ts` ignorado en ESLint (archivo generado). Envs de Payload en
-`.env.example`/`.env` **SIN `NEXT_PUBLIC_`** (`DATABASE_URI`, `PAYLOAD_SECRET`, `PAYLOAD_ADMIN_EMAIL`, `PAYLOAD_ADMIN_PASSWORD`;
-`.env` gitignored, secret real de 48 chars). Scripts nuevos: `payload`, `generate:types`. **Verificado end-to-end en `next dev`:**
-`/admin` → **HTTP 200** (schema pusheado a Postgres), primer usuario admin creado (`POST /api/users/first-register` → "Primer
-usuario registrado exitosamente" — confirma i18n `es`), **login OK** (`POST /api/users/login` → "Autenticación Exitosa", `role:
-admin`, token emitido). **Frontend intacto:** `/` y `/vehiculos` → 200. **Gates verdes:** `generate:types` OK, typecheck **0**,
-lint **0** (limpio), **smoke Fase 1 60/60 passed**. NO se tocó `(frontend)`, `src/content/*`, componentes ni textos. Colecciones
-02–05 y globals/seed/migración quedan para los pasos siguientes. **Graphify:** 754 nodos · 907 aristas · 94 comunidades.
-
-**Paso 021 completo — Build de producción + CIERRE de Fase 1. LISTO PARA EL GATE DE REVISIÓN HUMANA.** Lista blanca
-respetada (README.md, REVISION.md, gating `_dev`, CLAUDE.md; sin features, sin Payload). **Build prod limpio**
-(`next build`, Turbopack, TS 2.2s, 0 errores). **`_dev` inaccesible en prod:** nuevo `src/app/(frontend)/_dev/layout.tsx`
-llama `notFound()` cuando `NODE_ENV==="production"` → `/_dev/ui` y `/_dev/assets` devuelven **404 en prod** (verificado por
-curl; en `next dev` siguen visibles). **Sin rastros de Fase 2** (verificado): 0 imports de Payload, no existe
-`(payload)`/`collections`, `DATABASE_URI`/`PAYLOAD_SECRET` comentadas en `.env.example`; los únicos matches de "payload"
-son la var `EventPayload` de analytics y comentarios "en Fase 2". **Suite contra `next start` (build prod):**
-`test:e2e:smoke` **60 passed**, `test:a11y` **27 passed**. **Docs para el gate:** `README.md` (instalación, scripts,
-estructura, contrato CMS-Ready, arnés, Fase 2) y `REVISION.md` (DoD por ID, evidencia, Lighthouse, PENDIENTES, cómo
-revisar, qué no se tocó). **Batería final verde:** lint 0 · typecheck 0 · check:tokens OK · check:content OK · a11y 27 ·
-smoke 60 (+ cross-engine 3 motores del paso 020) · Lighthouse **Perf 95/96/96 · A11y 100/98/100 · BP 100 · SEO 100**
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
