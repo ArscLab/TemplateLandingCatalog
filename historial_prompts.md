@@ -32,3 +32,4 @@
 | 2026-07-28 23:14:33 | 000 | etapa-cms_prompts | opus | claude | 610.2 | ✅ éxito | Listo. Escribí toda la respuesta en `prompts-cms-raw.md` en la raíz del proyecto. El documento contiene:  1. **Resumen de arquitectura técnica** — ver |
 | 2026-07-28 23:27:57 | 001 | 001-instalacion-e-integracion-base-de-pa | opus | claude | 800.6 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=24 |
 | 2026-07-29 03:54:20 | 002 | 002-colecciones-de-catalogo-vehiculos-ma | sonnet | claude | 256.0 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=7 |
+| 2026-07-29 03:57:28 | 003 | 003-colecciones-de-home-leads | haiku | claude | 184.3 | ✅ éxito | fase=cms; cap=BASICO; archivos_modificados=9 |
