@@ -9,6 +9,7 @@
     "start": "next start",
     "payload": "payload",
     "generate:types": "payload generate:types",
+    "seed": "tsx --env-file=.env src/seed/index.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",

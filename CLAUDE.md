@@ -18,6 +18,38 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 027 completo — Seeds 1:1 idempotentes desde `src/content`.**
+`src/seed/index.ts` (comando `npm run seed`, ejecutado con `tsx --env-file=.env`) compila los `export const`
+de `src/content/*` (que se mantienen como fixtures) a Postgres vía Local API (`getPayload({config})`), sin
+`fetch('/api')`. Orden: users → 9 globals independientes (site, nav, announcement, legal, trustBar,
+sectionHeadings, formCopy, uiLabels, errorPages) → marcas(8) → vehiculos(12) → hero (resuelve
+`vehiculoDestacado` por slug `toyota-corolla-2021` una vez existen los vehículos) → features(4), steps(3),
+testimonials(3), faq(5), searchRangosAnio(4), searchRangosPrecio(3). 0 leads (nunca se siembran). Idempotente
+por upsert (`payload.find` + `update`/`create`) sobre clave natural (`codigo`/`slug`/`value`/`numero`/`email`);
+verificado con 3 ejecuciones consecutivas de `npm run seed` — mismos counts, sin duplicados. `--fresh` opcional
+vacía las colecciones de contenido (nunca users/leads/media) antes de sembrar.
+**Divergencias registradas (código real vs. esqueleto del CDD):**
+- Los fixtures de `marcas.ts`, `vehiculos.ts`, `features.ts`, `testimonials.ts` y `faq.ts` usan `id` (no `codigo`)
+  como campo de clave de negocio; el seed mapea `content.id → collection.codigo` 1:1 (ya documentado como
+  `naturalKey` en `seeds-map.json`, sin ambigüedad).
+- `metaDetalleTitulo`, `metaDetalleDescripcion` (`site.ts`) y `catalogoContador` (`vehiculos.ts`) son funciones
+  patrón (interpolan `{modelo}`/`{anio}`/`{km}`/`{transmision}`/`{n}` en render), no strings. El seed las invoca
+  con los tokens literales como argumento (con cast de tipo donde el parámetro es `number`) para derivar el
+  patrón mecánicamente en vez de transcribirlo a mano — coincide con el `admin.description` de cada campo
+  Payload ("Patrón con {modelo} {anio}", "Token {n} se interpola en el RSC").
+- El esqueleto sugería `import 'dotenv/config'`, pero `dotenv` no es una dependencia instalada; se usó el flag
+  nativo `tsx --env-file=.env` (Node ≥20.6) en el script `seed` de `package.json` en su lugar — cero
+  dependencias nuevas, mismo resultado.
+**Verificado:** counts exactos 12/8/4/3/3/5/4/3 (vehiculos/marcas/features/steps/testimonials/faq/
+searchRangosAnio/searchRangosPrecio), 1 admin user, 0 leads; los 10 globals con 1 fila c/u y
+`hero.vehiculoDestacado` resuelto a `toyota-corolla-2021`; spot-check por consulta SQL directa confirmó texto
+byte a byte contra los fixtures (incluye guion largo "—" y párrafos legales completos). `generate:types` OK,
+typecheck 0, lint 0, smoke 60/60 (frontend sigue leyendo `src/content`, sin migrar). **Alcance de
+`check:content` en este paso:** el script sigue apuntando a `src/content/*` (no al render de Payload) porque
+el frontend aún no migró — así lo previó el prompt 06 explícitamente; validación contra render servido por
+Payload se cierra en los prompts 07–11. Resultado: 124/135 strings presentes, 11 pendientes justificados
+(sin cambios respecto al paso anterior). **Graphify:** 843 nodos · 987 aristas · 96 comunidades.
+
 **Paso 026 completo — Globals de copy (grupo 2): SectionHeadings, FormCopy, UiLabels, ErrorPages.**
 4 globals nuevos creados en `src/collections/globals/`: `SectionHeadings` (14 campos: encabezados de secciones),
 `FormCopy` (31 campos: labels/placeholders/errores/botones de ambos formularios + página gracias), 
