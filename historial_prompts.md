@@ -40,3 +40,4 @@
 | 2026-07-29 04:32:20 | 008 | 008-migracion-grupo-b-listados-de-home-f | sonnet | claude | 441.8 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=9 |
 | 2026-07-29 04:39:22 | 009 | 009-migracion-grupo-c-contactcta-contact | sonnet | claude | 417.6 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=7 |
 | 2026-07-29 04:54:45 | 010 | 010-migracion-grupo-d-catalogo-vehiculos | sonnet | claude | 918.1 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=9 |
+| 2026-07-29 09:03:57 | 011 | 011-migracion-grupo-e-legales-not-found | sonnet | claude | 832.8 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=12 |
