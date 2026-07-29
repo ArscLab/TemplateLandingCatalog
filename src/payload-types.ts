@@ -112,6 +112,10 @@ export interface Config {
     hero: Hero;
     legal: Legal;
     trustBar: TrustBar;
+    sectionHeadings: SectionHeading;
+    formCopy: FormCopy;
+    uiLabels: UiLabel;
+    errorPages: ErrorPage;
   };
   globalsSelect: {
     site: SiteSelect<false> | SiteSelect<true>;
@@ -120,6 +124,10 @@ export interface Config {
     hero: HeroSelect<false> | HeroSelect<true>;
     legal: LegalSelect<false> | LegalSelect<true>;
     trustBar: TrustBarSelect<false> | TrustBarSelect<true>;
+    sectionHeadings: SectionHeadingsSelect<false> | SectionHeadingsSelect<true>;
+    formCopy: FormCopySelect<false> | FormCopySelect<true>;
+    uiLabels: UiLabelsSelect<false> | UiLabelsSelect<true>;
+    errorPages: ErrorPagesSelect<false> | ErrorPagesSelect<true>;
   };
   locale: null;
   widgets: {
@@ -901,6 +909,131 @@ export interface TrustBar {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sectionHeadings".
+ */
+export interface SectionHeading {
+  id: number;
+  featuresTitulo: string;
+  stepsTitulo: string;
+  testimonialsTitulo: string;
+  faqTitulo: string;
+  catalogoDestacadoTitulo: string;
+  catalogoDestacadoLink: string;
+  catalogoDestacadoVacio: string;
+  catalogoTitulo: string;
+  relacionadosTitulo: string;
+  contactoCtaTitulo: string;
+  contactoCtaSubtitulo: string;
+  contactoCtaAlternativa: string;
+  tasacionTitulo: string;
+  tasacionSubtitulo: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "formCopy".
+ */
+export interface FormCopy {
+  id: number;
+  frmLabelNombre: string;
+  frmPhNombre: string;
+  frmLabelTelefono: string;
+  frmPhTelefono: string;
+  frmLabelEmail: string;
+  frmPhEmail: string;
+  frmLabelMensaje: string;
+  frmLabelPrivacidad: string;
+  frmErrNombre: string;
+  frmErrTelefono: string;
+  frmErrEmail: string;
+  frmErrRequerido: string;
+  frmErrPrivacidad: string;
+  frmErrAnio: string;
+  frmErrKm: string;
+  frmErrorBanner: string;
+  frmBotonContacto: string;
+  frmBotonEnviando: string;
+  frmTriggerTasacion: string;
+  frmLabelMarcaAuto: string;
+  frmPhMarcaAuto: string;
+  frmLabelModeloAuto: string;
+  frmPhModeloAuto: string;
+  frmLabelAnioAuto: string;
+  frmPhAnioAuto: string;
+  frmLabelKmAuto: string;
+  frmPhKmAuto: string;
+  frmBotonTasacion: string;
+  graciasTitulo: string;
+  graciasTexto: string;
+  graciasCta: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "uiLabels".
+ */
+export interface UiLabel {
+  id: number;
+  /**
+   * Token {n} se interpola en el RSC
+   */
+  catalogoContador: string;
+  catalogoOrdenLabel: string;
+  catalogoFiltroVacio: string;
+  catalogoLimpiarFiltros: string;
+  catalogoChipTodos: string;
+  catalogoChipDisponibles: string;
+  filtroLabels: {
+    marca: string;
+    estado: string;
+    transmision: string;
+  };
+  estadoLabels: {
+    disponible: string;
+    reservado: string;
+    vendido: string;
+  };
+  transmisionLabels: {
+    automatica: string;
+    manual: string;
+  };
+  specLabelMarca: string;
+  specLabelAnio: string;
+  specLabelKilometraje: string;
+  specLabelTransmision: string;
+  detalleCtaWhatsapp: string;
+  detalleCtaVendido: string;
+  ordenOpciones: {
+    /**
+     * Mapea a filterVehiculos — no editar
+     */
+    value: string;
+    label: string;
+    id?: string | null;
+  }[];
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "errorPages".
+ */
+export interface ErrorPage {
+  id: number;
+  notFoundTitulo: string;
+  notFoundTexto: string;
+  /**
+   * Editable solo por despliegue — pantalla de error del cliente
+   */
+  errorBoundaryTexto: string;
+  volverAlInicio: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site_select".
  */
 export interface SiteSelect<T extends boolean = true> {
@@ -1046,6 +1179,130 @@ export interface TrustBarSelect<T extends boolean = true> {
         etiqueta?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sectionHeadings_select".
+ */
+export interface SectionHeadingsSelect<T extends boolean = true> {
+  featuresTitulo?: T;
+  stepsTitulo?: T;
+  testimonialsTitulo?: T;
+  faqTitulo?: T;
+  catalogoDestacadoTitulo?: T;
+  catalogoDestacadoLink?: T;
+  catalogoDestacadoVacio?: T;
+  catalogoTitulo?: T;
+  relacionadosTitulo?: T;
+  contactoCtaTitulo?: T;
+  contactoCtaSubtitulo?: T;
+  contactoCtaAlternativa?: T;
+  tasacionTitulo?: T;
+  tasacionSubtitulo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "formCopy_select".
+ */
+export interface FormCopySelect<T extends boolean = true> {
+  frmLabelNombre?: T;
+  frmPhNombre?: T;
+  frmLabelTelefono?: T;
+  frmPhTelefono?: T;
+  frmLabelEmail?: T;
+  frmPhEmail?: T;
+  frmLabelMensaje?: T;
+  frmLabelPrivacidad?: T;
+  frmErrNombre?: T;
+  frmErrTelefono?: T;
+  frmErrEmail?: T;
+  frmErrRequerido?: T;
+  frmErrPrivacidad?: T;
+  frmErrAnio?: T;
+  frmErrKm?: T;
+  frmErrorBanner?: T;
+  frmBotonContacto?: T;
+  frmBotonEnviando?: T;
+  frmTriggerTasacion?: T;
+  frmLabelMarcaAuto?: T;
+  frmPhMarcaAuto?: T;
+  frmLabelModeloAuto?: T;
+  frmPhModeloAuto?: T;
+  frmLabelAnioAuto?: T;
+  frmPhAnioAuto?: T;
+  frmLabelKmAuto?: T;
+  frmPhKmAuto?: T;
+  frmBotonTasacion?: T;
+  graciasTitulo?: T;
+  graciasTexto?: T;
+  graciasCta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "uiLabels_select".
+ */
+export interface UiLabelsSelect<T extends boolean = true> {
+  catalogoContador?: T;
+  catalogoOrdenLabel?: T;
+  catalogoFiltroVacio?: T;
+  catalogoLimpiarFiltros?: T;
+  catalogoChipTodos?: T;
+  catalogoChipDisponibles?: T;
+  filtroLabels?:
+    | T
+    | {
+        marca?: T;
+        estado?: T;
+        transmision?: T;
+      };
+  estadoLabels?:
+    | T
+    | {
+        disponible?: T;
+        reservado?: T;
+        vendido?: T;
+      };
+  transmisionLabels?:
+    | T
+    | {
+        automatica?: T;
+        manual?: T;
+      };
+  specLabelMarca?: T;
+  specLabelAnio?: T;
+  specLabelKilometraje?: T;
+  specLabelTransmision?: T;
+  detalleCtaWhatsapp?: T;
+  detalleCtaVendido?: T;
+  ordenOpciones?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "errorPages_select".
+ */
+export interface ErrorPagesSelect<T extends boolean = true> {
+  notFoundTitulo?: T;
+  notFoundTexto?: T;
+  errorBoundaryTexto?: T;
+  volverAlInicio?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -18,21 +18,18 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
-**Paso 024 completo — Colecciones de home + `leads` (5 nuevas colecciones repetibles + persistencia de formularios).**
-5 colecciones nuevas creadas en `src/collections/`: `Features` (versions.drafts, grupo Home), `Steps` (público, grupo Home),
-`Testimonials` (versions.drafts, grupo Home, default columns), `Faq` (versions.drafts, grupo Home), `Leads` (timestamps,
-grupo Contactos, acceso autenticado, sin read público). Registradas en `payload.config.ts` con orden final del CDD:
-[Users, Media, Leads, Vehiculos, Marcas, Features, Steps, Testimonials, Faq, SearchRangosAnio, SearchRangosPrecio].
-**Features/Steps/Testimonials/Faq:** campos idénticos a spec — `codigo` (unique, no-update), `icono` (lucide), `titulo`/`pregunta`,
-texto/respuesta, `order` (step 1). **Testimonials:** min/max rating 1-5, defaultColumns ['nombre','ubicacion','rating'].
-**Steps:** access read=public (único que lo es). **Leads — persistencia de formularios:** 
-campos condicionales funcionales (`admin.condition` según `formType`): `mensaje`/`vehiculoInteres` solo si contacto,
-`marcaAuto`/`modeloAuto`/`anioAuto`/`kmAuto` solo si tasacion. `userAgent` readOnly, `status` defaultValue 'nuevo', 
-`privacidad` required, `formType` select (contacto|tasacion). **Acceso:** Leads NO es público — access.read=authenticated,
-verificado con curl sin sesión → "No tienes permiso para realizar esta acción."; Features/Testimonials/Faq retornan
-solo publicados a público (readPublished), autenticados ven drafts. Steps 100% público. 
-**Verificado:** `generate:types` OK, typecheck 0, lint 0, smoke 60/60 passed (frontend sin tocar). 
-Condicionales de campos visibles en admin. No se migró UI ni src/content. **Graphify:** 798 nodos · 954 aristas · 83 comunidades.
+**Paso 026 completo — Globals de copy (grupo 2): SectionHeadings, FormCopy, UiLabels, ErrorPages.**
+4 globals nuevos creados en `src/collections/globals/`: `SectionHeadings` (14 campos: encabezados de secciones),
+`FormCopy` (31 campos: labels/placeholders/errores/botones de ambos formularios + página gracias), 
+`UiLabels` (etiquetas de filtros/orden/enums + grupos: filtroLabels/estadoLabels/transmisionLabels + ordenOpciones array),
+`ErrorPages` (4 campos: títulos/textos de páginas 404/error boundary). Registrados en `payload.config.ts` orden final:
+`globals: [Site, Nav, Announcement, Hero, Legal, TrustBar, SectionHeadings, FormCopy, UiLabels, ErrorPages]`.
+**Access:** read=public (todos), update=authenticated. **Admin group:** 'Textos del sitio'. 
+**Estructura:** `ordenOpciones.value` readOnly (mapea a filterVehiculos); FormCopy.graciasTexto textarea; 
+UiLabels groups: filtroLabels{marca,estado,transmision}, estadoLabels{disponible,reservado,vendido}, 
+transmisionLabels{automatica,manual}. Panel completo: 11 colecciones + 10 globals. **Verificado:** `generate:types` OK
+(payload-types.ts con 10 globals + 11 colecciones), typecheck 0, lint 0, smoke 60/60 passed (frontend sin tocar).
+**Graphify:** 838 nodos · 982 aristas · 95 comunidades.
 
 **Paso 025 completo — Globals de contenido (grupo 1): Site, Nav, Announcement, Hero, Legal, TrustBar.**
 6 globals nuevos creados en `src/collections/globals/`: `Site` (config sitio + metas SEO), `Nav` (menú + legales), 
@@ -45,17 +42,6 @@ group con 7 campos (labels + placeholders); Legal con 2 groups (privacidad/termi
 array. `vehiculoDestacado` required, se completará al sembrar. **Verificado:** `generate:types` OK, typecheck 0, lint 0, 
 smoke 60/60 passed. Sin migración de frontend. **Graphify:** 822 nodos · 974 aristas · 99 comunidades.
 
-**Paso 024 completo — Colecciones de home + `leads` (5 nuevas colecciones repetibles + persistencia de formularios).**
-5 colecciones nuevas creadas en `src/collections/`: `Features` (versions.drafts, grupo Home), `Steps` (público, grupo Home),
-`Testimonials` (versions.drafts, grupo Home, default columns), `Faq` (versions.drafts, grupo Home), `Leads` (timestamps,
-grupo Contactos, acceso autenticado, sin read público). Registradas en `payload.config.ts` con orden final del CDD:
-[Users, Media, Leads, Vehiculos, Marcas, Features, Steps, Testimonials, Faq, SearchRangosAnio, SearchRangosPrecio].
-**Verificado:** `generate:types` OK, typecheck 0, lint 0, smoke 60/60 passed (frontend sin tocar). 
-**Graphify:** 798 nodos · 954 aristas · 83 comunidades.
-
-**Paso 023 completo — Colecciones de catálogo: `vehiculos`, `marcas`, rangos de búsqueda y `media`.**
-5 colecciones nuevas registradas en `payload.config.ts`. **Verificado end-to-end contra Postgres real** (no mocks): 
-login admin, validaciones en español, `_status` interno sin campo declarado, `codigo` no-editable post-creación.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 

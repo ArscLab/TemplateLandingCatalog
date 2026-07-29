@@ -23,6 +23,10 @@ import { Announcement } from './collections/globals/Announcement'
 import { Hero } from './collections/globals/Hero'
 import { Legal } from './collections/globals/Legal'
 import { TrustBar } from './collections/globals/TrustBar'
+import { SectionHeadings } from './collections/globals/SectionHeadings'
+import { FormCopy } from './collections/globals/FormCopy'
+import { UiLabels } from './collections/globals/UiLabels'
+import { ErrorPages } from './collections/globals/ErrorPages'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -32,7 +36,7 @@ export default buildConfig({
     meta: { titleSuffix: '— Vértice Automotores' },
   },
   collections: [Users, Media, Leads, Vehiculos, Marcas, Features, Steps, Testimonials, Faq, SearchRangosAnio, SearchRangosPrecio],
-  globals: [Site, Nav, Announcement, Hero, Legal, TrustBar],
+  globals: [Site, Nav, Announcement, Hero, Legal, TrustBar, SectionHeadings, FormCopy, UiLabels, ErrorPages],
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URI },
     push: true,
