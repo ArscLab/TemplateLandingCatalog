@@ -46,38 +46,33 @@ que `getRelacionados` en el grupo D.
 **Excepción `error.tsx` (§4.6 CDD, permanente):** es `'use client'` (boundary de error, exigido por Next) y no
 puede llamar `getPayload`. Sus 2 strings (`errorBoundaryTexto`, `volverAlInicio`) siguen en `src/content/errors.ts`
 como fixture; se siembran igual en `errorPages` para que el admin los muestre (coherencia), con
-`admin.description` aclarando que es editable sólo por despliegue. No es regresión: mismo texto renderizado.
-**Estado de error de DB:** no se agregó try/catch nuevo en las rutas RSC migradas (page.tsx/not-found.tsx ya
-caen al `error.tsx` boundary de Next si `getPayload` falla, que en producción nunca expone stack trace; `sitemap.ts`/
-`opengraph-image.tsx`/`generateMetadata` no son parte del árbol de React y devuelven el 500 genérico de Next,
-también sin stack trace) — mismo criterio (sin manejo ad-hoc) que los grupos A-D.
-**Verificado:** metas de las 6 rutas (título/descripción/canonical/OG) idénticas a Fase 1 vía `curl`; 404 con texto
-de Payload; `sitemap.xml` con los 12 slugs published + 4 rutas estáticas, sin `/gracias`; OG raíz y de detalle
 
-**Paso 033 completo — Server Actions de leads → `payload.create` (retiro de `data/leads.jsonl`).**
-`submitContacto`/`submitTasacion` (`src/lib/actions/leads.ts`) reemplazaron `appendLead()` (fs/JSONL) por
-`createLead()`: `getPayload({config})` + `payload.create({collection:'leads', overrideAccess:true, data})`.
-`overrideAccess:true` porque el visitante anónimo no tiene `req.user` y la colección exige `authenticated` para
-`create`. Honeypot, esquemas zod, mapeo de errores por campo y `redirect('/gracias?tipo=...')` sin cambios; los
-`frmErr*` siguen importados de `content/leads` como fixture. Mapeo `form_type` (tipo `Lead` interno) →
-`formType` (colección Payload). Con `exactOptionalPropertyTypes:true` no se puede pasar `campo: undefined`
-explícito a `payload.create` (los tipos generados declaran `string | null`, no `string | undefined`) — el `data`
-arma los campos opcionales (`email`, `mensaje`, `vehiculoInteres`, `marcaAuto`, `modeloAuto`, `anioAuto`, `kmAuto`,
-`userAgent`) con spreads condicionales en vez de asignación directa. `status:'nuevo'` siempre explícito (coincide
-con el `defaultValue` de la colección). `LEADS_FILE` se retiró de `.env.example` y de `.env` local.
-**e2e/forms.spec.ts migrado:** leía `data/leads.jsonl` directo con `fs`; ahora usa la misma Local API
-(`getPayload({config})` en `beforeAll`, `payload.find`/`payload.delete({where:{}})` para leer/truncar la
-colección `leads` entre tests) — mismo criterio que la Server Action, sin pasar por REST. Requirió cargar
-`DATABASE_URI`/`PAYLOAD_SECRET` en el proceso de Playwright (no sólo en el `webServer`, que Next carga solo):
-`playwright.config.ts` llama `process.loadEnvFile(".env")` en un try/catch (Node 22 nativo, sin dependencia
-nueva; no falla en CI sin `.env`). Matchers actualizados a los nombres de campo de Payload (`formType` en vez de
-`form_type`).
-**Verificado:** 4 specs de `e2e/forms.spec.ts` (@smoke) verdes contra Postgres real — contacto válido, contacto
-inválido (sin lead), honeypot (sin lead), tasación válida — más los 60 tests `@smoke` del proyecto sin
-regresiones. Query directa a la colección `leads` confirmó `formType`/`status:'nuevo'`/campos condicionales
-(tasación no persiste `email`/`mensaje`; contacto no persiste `marcaAuto`/`modeloAuto`/etc., quedan `null`).
-`grep fetch('/api')` sin resultados. `data/leads.jsonl` ya no se escribe (gitignored, no trackeado).
-`npm run typecheck`/`npm run lint`: 0 errores.
+**Paso 034 completo — Revalidación (ISR + on-demand) y draft/published.** `export const revalidate = 300` en
+las 11 rutas reales de `(frontend)` (layout, home, `/vehiculos`, `/vehiculos/[slug]`, `/gracias`, `/privacidad`,
+`/terminos`, `not-found`, `sitemap.ts`, `opengraph-image.tsx` raíz y de `[slug]`); excluidos `error.tsx` (client
+boundary, no soporta config de segmento) y `_dev/*` (dev-only, `notFound()` en producción, no consulta Payload).
+Helper reutilizable `src/lib/revalidation.ts` (`revalidateOnPublish`/`revalidateOnDelete` para colecciones,
+`revalidateGlobalOnChange` para globals) con guardia `_status !== 'published' → no revalida` (colecciones sin
+`versions.drafts`, p.ej. `marcas`, no tienen `_status` y se tratan como siempre publicadas). Hooks según el mapa
+de CDD §4: `vehiculos`+`marcas` → `/`+`/vehiculos`+`/vehiculos/[slug]` (`'page'`); `hero`/`trustBar`/
+`sectionHeadings`/`announcement`/`nav`/`site` → `/` (`'layout'`, cascada a todo el árbol); `formCopy` → `/`
+(`'layout'`) + `/gracias`; `legal` → `/privacidad`+`/terminos`. `uiLabels`/`errorPages` quedan sin hook explícito
+(no están en el mapa literal del prompt; su freshness depende del piso ISR de 300s).
+**Trampa de infraestructura (documentada en `revalidation.ts`):** `revalidatePath` sólo corre dentro del ciclo de
+vida de una request de Next. `npm run seed` (tsx standalone) y `e2e/cms.spec.ts` (Playwright llama a la Local API
+desde su propio proceso Node, igual que `forms.spec.ts`) disparan estos hooks igual y rompían el proceso — el
+`import("next/cache")` dinámico puede no resolver fuera del loader de Next, y si resuelve, `revalidatePath` tira
+`Invariant: static generation store missing`. Ambos casos se envuelven en `try/catch` con `console.warn` (verificado:
+`npm run seed` corre limpio, exit 0). Verificado también el camino real: mutaciones vía REST del admin (que sí
+corren dentro del server de Next) ejecutan el hook sin caer al catch (ver runbook abajo).
+**Trampa de Payload (draft/published, detectada en `e2e/cms.spec.ts`):** `payload.update({..., draft: false, data: {}})`
+NO publica un draft — sin `_status` explícito en `data`, Payload conserva el `_status` previo (`isSavingDraft` sólo
+fuerza `data._status = 'draft'`, nunca `'published'`). Hay que pedir `data: { _status: 'published' }` explícitamente
+junto con `draft: false`. Verificado con un script aislado contra la Local API antes de fijar el patrón en el test.
+E2E nuevo `e2e/cms.spec.ts` (Local API, sin login de admin — llega en Prompt 15, mismo patrón que `forms.spec.ts`):
+vehículo draft ausente de `/vehiculos` → publicado presente; editar `hero.headline` y publicar refleja `/` → revertido
+queda igual. Verificación manual adicional vía REST (`POST /api/globals/hero`, `POST/PATCH /api/vehiculos`) contra
+`npm run dev` con login real de admin, confirmando el camino de producción (no sólo Local API de test).
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -212,6 +207,7 @@ regresiones. Query directa a la colección `leads` confirmó `formType`/`status:
 - `docker-compose.yml`
 - `e2e/a11y.spec.ts`
 - `e2e/catalog.spec.ts`
+- `e2e/cms.spec.ts`
 - `e2e/content-sections.spec.ts`
 - `e2e/detalle.spec.ts`
 - `e2e/featured.spec.ts`
@@ -251,5 +247,6 @@ regresiones. Query directa a la colección `leads` confirmó `formType`/`status:
 
 (sincronizado por el orquestador — no editar a mano)
 
-- Último `graphify . --update --code-only` (paso 033): 853 nodos, 953 aristas, 112 comunidades — 3 archivos de
-  código re-extraídos (`src/lib/actions/leads.ts`, `playwright.config.ts`, `e2e/forms.spec.ts`), 151 en caché.
+- Último `graphify . --update --code-only` (paso 034): 863 nodos, 972 aristas, 115 comunidades — 23 archivos de
+  código re-extraídos (hooks de revalidación en colecciones/globals, `src/lib/revalidation.ts`, rutas de
+  `(frontend)` con `revalidate = 300`, `e2e/cms.spec.ts`), 133 en caché.

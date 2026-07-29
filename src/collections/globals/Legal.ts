@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { authenticated } from '../access'
+import { revalidateGlobalOnChange } from '../../lib/revalidation'
 
 export const Legal: GlobalConfig = {
   slug: 'legal',
@@ -11,6 +12,9 @@ export const Legal: GlobalConfig = {
   access: {
     read: () => true,
     update: authenticated,
+  },
+  hooks: {
+    afterChange: [revalidateGlobalOnChange([{ path: '/privacidad' }, { path: '/terminos' }])],
   },
   fields: [
     {

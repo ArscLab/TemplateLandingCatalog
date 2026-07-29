@@ -3,6 +3,9 @@ import { getPayload } from "payload";
 import config from "@payload-config";
 import { formatFecha } from "@/lib/format";
 
+/* Piso ISR (CDD §4 Revalidación): 300s; hook de `legal` revalida on-demand. */
+export const revalidate = 300;
+
 export async function generateMetadata(): Promise<Metadata> {
   const payload = await getPayload({ config });
   const site = await payload.findGlobal({ slug: "site" });

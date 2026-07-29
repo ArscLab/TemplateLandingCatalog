@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { authenticated } from '../access'
+import { revalidateGlobalOnChange } from '../../lib/revalidation'
 
 export const TrustBar: GlobalConfig = {
   slug: 'trustBar',
@@ -11,6 +12,9 @@ export const TrustBar: GlobalConfig = {
   access: {
     read: () => true,
     update: authenticated,
+  },
+  hooks: {
+    afterChange: [revalidateGlobalOnChange([{ path: '/', type: 'layout' }])],
   },
   fields: [
     {

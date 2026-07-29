@@ -31,6 +31,10 @@ export const viewport: Viewport = {
   ],
 };
 
+/* Piso ISR (CDD §4 Revalidación): 300s en todas las rutas de (frontend); los
+   hooks afterChange/afterDelete de Payload revalidan on-demand al publicar. */
+export const revalidate = 300;
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const payload = await getPayload({ config });
   const [nav, site] = await Promise.all([

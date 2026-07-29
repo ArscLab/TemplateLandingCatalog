@@ -4,6 +4,10 @@ import { getPayload } from "payload";
 import config from "@payload-config";
 import { Button } from "@/components/ui/Button";
 
+/* Piso ISR (CDD §4 Revalidación): 300s; hook de `errorPages` revalida
+   on-demand ('/', 'layout') al publicar. */
+export const revalidate = 300;
+
 export default async function NotFound() {
   const payload = await getPayload({ config });
   const errorPages = await payload.findGlobal({ slug: "errorPages" });

@@ -1,8 +1,16 @@
 import type { CollectionConfig } from 'payload'
 
 import { admin, authenticated, readPublished } from './access'
+import { revalidateOnPublish, revalidateOnDelete } from '../lib/revalidation'
 
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/
+
+// Mapa de revalidación (CDD §4): vehiculos/marcas -> home + catálogo + detalle.
+const VEHICULOS_REVALIDATE_TARGETS = [
+  { path: '/' },
+  { path: '/vehiculos' },
+  { path: '/vehiculos/[slug]', type: 'page' as const },
+]
 
 export const Vehiculos: CollectionConfig = {
   slug: 'vehiculos',
@@ -18,6 +26,12 @@ export const Vehiculos: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: admin,
+  },
+  hooks: {
+    // `hero.vehiculoDestacado` y "relacionados" viven en '/' y en el detalle
+    // del propio vehículo/relacionados: ya cubiertos por estos targets.
+    afterChange: [revalidateOnPublish(VEHICULOS_REVALIDATE_TARGETS)],
+    afterDelete: [revalidateOnDelete(VEHICULOS_REVALIDATE_TARGETS)],
   },
   fields: [
     {

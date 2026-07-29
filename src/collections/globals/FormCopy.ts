@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { authenticated } from '../access'
+import { revalidateGlobalOnChange } from '../../lib/revalidation'
 
 export const FormCopy: GlobalConfig = {
   slug: 'formCopy',
@@ -11,6 +12,10 @@ export const FormCopy: GlobalConfig = {
   access: {
     read: () => true,
     update: authenticated,
+  },
+  hooks: {
+    // formCopy alimenta home (ContactCta/formularios) y /gracias.
+    afterChange: [revalidateGlobalOnChange([{ path: '/', type: 'layout' }, { path: '/gracias' }])],
   },
   fields: [
     {

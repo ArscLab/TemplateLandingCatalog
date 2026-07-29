@@ -8,6 +8,10 @@ import { formatPrecio } from "@/lib/format";
    hex literales y fallback de fuente que la OG raíz — ver ese archivo. */
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+/* Piso ISR (CDD §4 Revalidación): 300s — misma convención que el resto de
+   (frontend), aunque esta ruta aún lee `content/vehiculos` (fixture, ver
+   CLAUDE.md §Decisiones, fuera de alcance del grupo E). */
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));

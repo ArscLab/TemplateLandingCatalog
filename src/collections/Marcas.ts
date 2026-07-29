@@ -1,6 +1,14 @@
 import type { CollectionConfig } from 'payload'
 
 import { admin, authenticated } from './access'
+import { revalidateOnPublish, revalidateOnDelete } from '../lib/revalidation'
+
+// Mapa de revalidación (CDD §4): vehiculos/marcas -> home + catálogo + detalle.
+const MARCAS_REVALIDATE_TARGETS = [
+  { path: '/' },
+  { path: '/vehiculos' },
+  { path: '/vehiculos/[slug]', type: 'page' as const },
+]
 
 export const Marcas: CollectionConfig = {
   slug: 'marcas',
@@ -11,6 +19,11 @@ export const Marcas: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: admin,
+  },
+  hooks: {
+    // `marcas` no tiene `versions.drafts` (siempre pública) — revalida en cada cambio.
+    afterChange: [revalidateOnPublish(MARCAS_REVALIDATE_TARGETS)],
+    afterDelete: [revalidateOnDelete(MARCAS_REVALIDATE_TARGETS)],
   },
   fields: [
     {

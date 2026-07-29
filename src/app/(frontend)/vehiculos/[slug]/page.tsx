@@ -14,6 +14,10 @@ import { SpecList } from "@/components/ui/SpecList";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { Related } from "@/components/blocks/Related";
 
+/* Piso ISR (CDD §4 Revalidación): 300s; hook de `vehiculos` revalida
+   on-demand ('/vehiculos/[slug]', 'page') al publicar. */
+export const revalidate = 300;
+
 export function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));
 }

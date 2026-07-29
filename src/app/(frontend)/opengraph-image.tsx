@@ -23,6 +23,8 @@ import config from "@payload-config";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Vértice Automotores — Autos usados verificados";
+/* Piso ISR (CDD §4 Revalidación): 300s; hook de `site` revalida on-demand. */
+export const revalidate = 300;
 
 const BACKGROUND = "#0B0D10";
 const FOREGROUND = "#F4F6F8";

@@ -12,6 +12,10 @@ import { Faq } from "@/components/blocks/Faq";
 import { ContactCta } from "@/components/blocks/ContactCta";
 import { jsonLdDealer, toJsonLdScript } from "@/lib/seo";
 
+/* Piso ISR (CDD §4 Revalidación): 300s; los hooks de Payload revalidan
+   on-demand al publicar (vehiculos/marcas/hero/trustBar/…). */
+export const revalidate = 300;
+
 export async function generateMetadata(): Promise<Metadata> {
   const payload = await getPayload({ config });
   const site = await payload.findGlobal({ slug: "site" });

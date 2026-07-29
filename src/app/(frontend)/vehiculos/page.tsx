@@ -9,6 +9,10 @@ import { SortSelect } from "@/components/ui/SortSelect";
 import { ResultsCount } from "@/components/ui/ResultsCount";
 import { Button } from "@/components/ui/Button";
 
+/* Piso ISR (CDD §4 Revalidación): 300s; hook de `vehiculos`/`marcas` revalida
+   on-demand al publicar. */
+export const revalidate = 300;
+
 export async function generateMetadata(): Promise<Metadata> {
   const payload = await getPayload({ config });
   const site = await payload.findGlobal({ slug: "site" });

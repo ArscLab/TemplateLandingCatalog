@@ -6,6 +6,10 @@ import config from "@payload-config";
 import { Button } from "@/components/ui/Button";
 import { LeadTracker } from "@/components/ui/LeadTracker";
 
+/* Piso ISR (CDD §4 Revalidación): 300s; hook de `formCopy` revalida
+   on-demand al publicar. */
+export const revalidate = 300;
+
 /* Confirmación de lead (FRM-01/02). El guion sólo define un mensaje —el mismo
    sirve para form_type "contacto" y "tasacion"—, así que `?tipo` se lee (Fase 2
    podría personalizar el mensaje por tipo) pero hoy no cambia el texto. */
