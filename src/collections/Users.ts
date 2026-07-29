@@ -1,15 +1,18 @@
 import type { CollectionConfig } from 'payload'
 
+import { admin, authenticated, selfOrAdmin } from './access'
+
 export const Users: CollectionConfig = {
   slug: 'users',
   auth: true,
   labels: { singular: 'Usuario', plural: 'Usuarios' },
   admin: { group: 'Sistema', useAsTitle: 'name' },
+  // Matriz §1.12 — admin: full; editor: read authenticated, solo edita su perfil.
   access: {
-    read: ({ req }) => Boolean(req.user),
-    create: ({ req }) => req.user?.role === 'admin',
-    update: ({ req, id }) => req.user?.role === 'admin' || req.user?.id === id,
-    delete: ({ req }) => req.user?.role === 'admin',
+    read: authenticated,
+    create: admin,
+    update: selfOrAdmin,
+    delete: admin,
   },
   fields: [
     { name: 'name', type: 'text', required: true, label: 'Nombre' },

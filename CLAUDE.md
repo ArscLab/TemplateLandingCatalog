@@ -18,6 +18,34 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 035 completo — Admin UX: roles/access, agrupación, vista de leads + export CSV.**
+La matriz §1.12, `admin.group` y `defaultColumns` YA venían aplicados de pasos previos (07–13); este paso
+cerró lo que faltaba. Se añadió el helper reutilizable `selfOrAdmin` en `src/collections/access.ts`
+(`req.user?.role==='admin' || req.user?.id===id`) y `Users.ts` pasó de funciones inline a los helpers
+centralizados (`read: authenticated`, `create/delete: admin`, `update: selfOrAdmin` → editor solo edita su
+perfil; verificado). Los 10 globals usan `update: authenticated` (editor edita/publica textos, no hay delete
+de globals). `leads` recibió `admin.listSearchableFields: [nombre, telefono, email, vehiculoInteres,
+marcaAuto, modeloAuto]` (los filtros formType/status/rango-createdAt salen del panel "Filtros" nativo →
+`?where[...]` en la URL).
+**Export CSV (leads) — se usaron LAS DOS vías, no la alternativa mínima sola:** (1) botón cliente
+`src/components/admin/ExportLeadsButton.tsx` registrado en `Leads.admin.components.beforeListTable`
+(`@/components/admin/ExportLeadsButton#ExportLeadsButton`), hoja `'use client'` con `Button` de
+`@payloadcms/ui` (NO Tailwind — el panel usa el sistema de Payload); (2) endpoint protegido DENTRO de
+`(payload)`: `Leads.endpoints[] GET /export-csv` → `/api/leads/export-csv`, que exige `req.user` (403 si no) y
+consulta `req.payload.find({collection:'leads', limit:0, pagination:false, sort:'-createdAt', ...(where?{where}:{})})`.
+El botón reenvía `window.location.search` (que trae el `where` de los filtros activos) al endpoint vía
+`<a download>`; la cookie httpOnly `payload-token` viaja sola en el GET same-origin. Columnas:
+`formType,nombre,telefono,email,mensaje,marcaAuto,modeloAuto,anioAuto,kmAuto,status,createdAt`.
+El CSV lo serializa `src/lib/leadsCsv.ts` (`LEAD_CSV_COLUMNS` + `leadsToCsv`), RFC-4180: entrecomilla campos con
+`, " \r \n` y duplica comillas internas; el endpoint antepone BOM UTF-8 para Excel. **`exactOptionalPropertyTypes:
+true`** impide pasar `where: undefined` a `find` → se usa spread condicional `...(where?{where}:{})`.
+**Registro del componente admin:** tras editar `beforeListTable` hay que correr `npx payload generate:importmap`
+(no está en npm scripts) — puebla `src/app/(payload)/admin/importMap.js` (antes `{}`, hoy 2 entradas).
+**Verificación:** `scripts/verify-roles-csv.ts` (Local API con `overrideAccess:false` + `user` simulado) prueba
+que editor NO borra vehiculos/leads, sí edita contenido/leads/su-perfil, NO edita otros perfiles ni crea users, y
+que admin borra todo; + escaping CSV. El endpoint HTTP se probó con curl: 403 sin sesión, 200 con cookie,
+`Content-Disposition: attachment`, y el filtro `?where[formType][equals]=tasacion` devolvió solo tasación.
+
 **Paso 032 completo — Migración grupo E: legales + not-found + sitemap + OG raíz + metadata.**
 Quinto grupo migrado. `/privacidad` y `/terminos` resuelven `findGlobal('legal')`; `legal.privacidad.cuerpo`/
 `legal.terminos.cuerpo` son ahora `{parrafo}[]` (antes `string[]`) — el `.map` renderiza `item.parrafo` con
@@ -45,34 +73,6 @@ en el OBJETIVO/CONSULTAS LITERALES de este prompt y siguen leyendo `getVehiculoB
 que `getRelacionados` en el grupo D.
 **Excepción `error.tsx` (§4.6 CDD, permanente):** es `'use client'` (boundary de error, exigido por Next) y no
 puede llamar `getPayload`. Sus 2 strings (`errorBoundaryTexto`, `volverAlInicio`) siguen en `src/content/errors.ts`
-como fixture; se siembran igual en `errorPages` para que el admin los muestre (coherencia), con
-
-**Paso 034 completo — Revalidación (ISR + on-demand) y draft/published.** `export const revalidate = 300` en
-las 11 rutas reales de `(frontend)` (layout, home, `/vehiculos`, `/vehiculos/[slug]`, `/gracias`, `/privacidad`,
-`/terminos`, `not-found`, `sitemap.ts`, `opengraph-image.tsx` raíz y de `[slug]`); excluidos `error.tsx` (client
-boundary, no soporta config de segmento) y `_dev/*` (dev-only, `notFound()` en producción, no consulta Payload).
-Helper reutilizable `src/lib/revalidation.ts` (`revalidateOnPublish`/`revalidateOnDelete` para colecciones,
-`revalidateGlobalOnChange` para globals) con guardia `_status !== 'published' → no revalida` (colecciones sin
-`versions.drafts`, p.ej. `marcas`, no tienen `_status` y se tratan como siempre publicadas). Hooks según el mapa
-de CDD §4: `vehiculos`+`marcas` → `/`+`/vehiculos`+`/vehiculos/[slug]` (`'page'`); `hero`/`trustBar`/
-`sectionHeadings`/`announcement`/`nav`/`site` → `/` (`'layout'`, cascada a todo el árbol); `formCopy` → `/`
-(`'layout'`) + `/gracias`; `legal` → `/privacidad`+`/terminos`. `uiLabels`/`errorPages` quedan sin hook explícito
-(no están en el mapa literal del prompt; su freshness depende del piso ISR de 300s).
-**Trampa de infraestructura (documentada en `revalidation.ts`):** `revalidatePath` sólo corre dentro del ciclo de
-vida de una request de Next. `npm run seed` (tsx standalone) y `e2e/cms.spec.ts` (Playwright llama a la Local API
-desde su propio proceso Node, igual que `forms.spec.ts`) disparan estos hooks igual y rompían el proceso — el
-`import("next/cache")` dinámico puede no resolver fuera del loader de Next, y si resuelve, `revalidatePath` tira
-`Invariant: static generation store missing`. Ambos casos se envuelven en `try/catch` con `console.warn` (verificado:
-`npm run seed` corre limpio, exit 0). Verificado también el camino real: mutaciones vía REST del admin (que sí
-corren dentro del server de Next) ejecutan el hook sin caer al catch (ver runbook abajo).
-**Trampa de Payload (draft/published, detectada en `e2e/cms.spec.ts`):** `payload.update({..., draft: false, data: {}})`
-NO publica un draft — sin `_status` explícito en `data`, Payload conserva el `_status` previo (`isSavingDraft` sólo
-fuerza `data._status = 'draft'`, nunca `'published'`). Hay que pedir `data: { _status: 'published' }` explícitamente
-junto con `draft: false`. Verificado con un script aislado contra la Local API antes de fijar el patrón en el test.
-E2E nuevo `e2e/cms.spec.ts` (Local API, sin login de admin — llega en Prompt 15, mismo patrón que `forms.spec.ts`):
-vehículo draft ausente de `/vehiculos` → publicado presente; editar `hero.headline` y publicar refleja `/` → revertido
-queda igual. Verificación manual adicional vía REST (`POST /api/globals/hero`, `POST/PATCH /api/vehiculos`) contra
-`npm run dev` con login real de admin, confirmando el camino de producción (no sólo Local API de test).
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -240,13 +240,13 @@ queda igual. Verificación manual adicional vía REST (`POST /api/globals/hero`,
 - `prompts/008-shell-navshell-mobilemenu-footershel.md`
 - `prompts/009-todas-las-secciones-de-home-version.md`
 - `prompts/010-rutas-de-catalogo-y-detalle-version.md`
-- `prompts/011-qa-gate-del-esqueleto-navegable.md`
 - `… (inventario truncado)`
 
 ## Graphify
 
 (sincronizado por el orquestador — no editar a mano)
 
-- Último `graphify . --update --code-only` (paso 034): 863 nodos, 972 aristas, 115 comunidades — 23 archivos de
-  código re-extraídos (hooks de revalidación en colecciones/globals, `src/lib/revalidation.ts`, rutas de
-  `(frontend)` con `revalidate = 300`, `e2e/cms.spec.ts`), 133 en caché.
+- Último `graphify . --update --code-only` (paso 035): 874 nodos, 997 aristas, 112 comunidades — 7 archivos de
+  código re-extraídos (`src/collections/access.ts` +`selfOrAdmin`, `Users.ts`, `Leads.ts` +endpoint/CSV,
+  `src/lib/leadsCsv.ts`, `src/components/admin/ExportLeadsButton.tsx`, `scripts/verify-roles-csv.ts`,
+  `importMap.js`), 152 en caché.
