@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
-import { legal, legalActualizadoLabel } from "@/content/legal";
-import { metaTerminosTitulo } from "@/content/site";
+import { getPayload } from "payload";
+import config from "@payload-config";
 import { formatFecha } from "@/lib/format";
 
-export const metadata: Metadata = {
-  title: metaTerminosTitulo, // TXT-119
-  alternates: { canonical: "/terminos" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const payload = await getPayload({ config });
+  const site = await payload.findGlobal({ slug: "site" });
 
-export default function TerminosPage() {
+  return {
+    title: site.seo.metaTerminosTitulo, // TXT-119
+    alternates: { canonical: "/terminos" },
+  };
+}
+
+export default async function TerminosPage() {
+  const payload = await getPayload({ config });
+  const legal = await payload.findGlobal({ slug: "legal" });
   const { titulo, actualizado, cuerpo } = legal.terminos;
 
   return (
@@ -16,13 +23,13 @@ export default function TerminosPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-h1 text-foreground">{titulo}</h1>
         <p className="text-sm text-muted-foreground">
-          {legalActualizadoLabel}: {formatFecha(actualizado)}
+          {legal.actualizadoLabel}: {formatFecha(actualizado)}
         </p>
       </div>
       <div className="flex flex-col gap-4">
-        {cuerpo.map((parrafo, i) => (
-          <p key={i} className="text-base text-muted-foreground">
-            {parrafo}
+        {cuerpo.map((item, i) => (
+          <p key={item.id ?? i} className="text-base text-muted-foreground">
+            {item.parrafo}
           </p>
         ))}
       </div>

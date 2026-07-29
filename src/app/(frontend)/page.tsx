@@ -10,20 +10,24 @@ import { Differentiators } from "@/components/blocks/Differentiators";
 import { Testimonials } from "@/components/blocks/Testimonials";
 import { Faq } from "@/components/blocks/Faq";
 import { ContactCta } from "@/components/blocks/ContactCta";
-import { metaHomeTitulo, metaHomeDescripcion, site } from "@/content/site";
 import { jsonLdDealer, toJsonLdScript } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: metaHomeTitulo, // TXT-110
-  description: metaHomeDescripcion, // TXT-111
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: metaHomeTitulo,
-    description: metaHomeDescripcion,
-    siteName: site.nombre,
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const payload = await getPayload({ config });
+  const site = await payload.findGlobal({ slug: "site" });
+
+  return {
+    title: site.seo.metaHomeTitulo, // TXT-110
+    description: site.seo.metaHomeDescripcion, // TXT-111
+    alternates: { canonical: "/" },
+    openGraph: {
+      title: site.seo.metaHomeTitulo,
+      description: site.seo.metaHomeDescripcion,
+      siteName: site.nombre,
+      type: "website",
+    },
+  };
+}
 
 /* Home (SEC-01…08) — versión estructural (prompt 09). Skin final,
    animaciones (ANM-xx) y formularios funcionales (FRM-01/02) llegan en los

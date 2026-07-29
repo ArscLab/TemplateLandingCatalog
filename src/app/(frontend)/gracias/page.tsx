@@ -3,19 +3,23 @@ import type { Metadata } from "next";
 import { CheckCircle2 } from "lucide-react";
 import { getPayload } from "payload";
 import config from "@payload-config";
-import { metaGraciasTitulo, metaGraciasDescripcion } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { LeadTracker } from "@/components/ui/LeadTracker";
 
 /* Confirmación de lead (FRM-01/02). El guion sólo define un mensaje —el mismo
    sirve para form_type "contacto" y "tasacion"—, así que `?tipo` se lee (Fase 2
    podría personalizar el mensaje por tipo) pero hoy no cambia el texto. */
-export const metadata: Metadata = {
-  title: metaGraciasTitulo, // TXT-116
-  description: metaGraciasDescripcion, // TXT-117
-  alternates: { canonical: "/gracias" },
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const payload = await getPayload({ config });
+  const site = await payload.findGlobal({ slug: "site" });
+
+  return {
+    title: site.seo.metaGraciasTitulo, // TXT-116
+    description: site.seo.metaGraciasDescripcion, // TXT-117
+    alternates: { canonical: "/gracias" },
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function GraciasPage({
   searchParams,

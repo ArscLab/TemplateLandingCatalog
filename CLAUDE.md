@@ -18,81 +18,43 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
-**Paso 031 completo — Migración grupo D: catálogo /vehiculos + /vehiculos/[slug] + Related.**
-Cuarto grupo migrado de `src/content` a Payload vía Local API. `/vehiculos/page.tsx` resuelve en un `Promise.all`:
-`find('vehiculos',{where:{_status:published},sort:'order',limit:1000})`, `findGlobal('uiLabels')`,
-`find('marcas',{sort:'order'})` y `findGlobal('sectionHeadings')` (único origen real de `catalogoTitulo` — NO vive
-en `uiLabels`, a diferencia de lo que sugería el prompt). `/vehiculos/[slug]/page.tsx` resuelve
-`find('vehiculos',{where:{slug,_status:published},limit:1})` + `notFound()` si vacío, luego
-`findGlobal('uiLabels')`/`findGlobal('site')`/`findGlobal('sectionHeadings')`, resuelve `marca` (relación, con el
-mismo fallback `typeof === 'object'` que usa `Hero` para `vehiculoDestacado`) y arma `whatsappUrl` con
-`buildWhatsappUrl` usando `vehiculo.codigo` (NO `vehiculo.id`: el id de Payload es numérico interno, `codigo` es la
-clave de negocio "v-001" que espera el mensaje de WhatsApp — confirmado con `detalle.spec.ts`, que matchea "v-001"/
-"v-008" literal en el href decodificado).
-**`filterVehiculos` (lib/vehiculos.ts):** pasó a genérico `<T extends {marca,estado,transmision,precio,anio,
-kilometraje}>(vehiculos: T[], params)` — misma lógica de filtro/orden, ahora recibe la lista por parámetro en vez
-de leer el fixture global; la page normaliza `marca` (relación Payload) a `codigo` (string) antes de filtrar, para
-que siga matcheando los mismos query params (`?marca=toyota`) que hoy escribe `FeaturedCatalog`/`FilterSidebar`.
-**Related.tsx** dejó de consultar (`getRelacionados`, eliminado de `lib/vehiculos.ts` por quedar sin caller) y pasó
-a ser puramente presentacional (`relacionados: Vehiculo[]`, `titulo: string`); la consulta vive en `[slug]/page.tsx`
-replicando el criterio EXACTO de Fase 1 (misma marca O precio ±15%, excluyendo el vigente) vía `where:{or:[...]}` +
-`sort:'order'` + `limit:3` — el prompt sugería sólo "misma marca", pero eso rompía `detalle.spec.ts` (Corolla sólo
-tiene 1 par de marca — Hilux — el test exige 3 relacionados); verificado que el resultado (Golf, Kicks, Duster) es
-idéntico al que producía `getRelacionados` en Fase 1.
-**`ResultsCount`/`WhatsAppButton`/`SpecList`** perdieron sus imports de `content/vehiculos`: `ResultsCount` recibe
-`texto` ya interpolado (`uiLabels.catalogoContador.replace('{n}', ...)`, resuelto en la page); `WhatsAppButton`
-recibe `ctaWhatsapp`/`ctaVendido`/`whatsappUrl` ya armados; `SpecList` recibe `labels: Pick<UiLabel, specLabel*|
-estadoLabels|transmisionLabels|filtroLabels>`. `VehicleCard` NO se tocó (sigue con el `Pick<content.Vehiculo,…>`
-documentado desde el grupo B: la consumen tanto bloques migrados como no migrados y `estado`/`transmisionLabels`
-siguen siendo su única dependencia de contenido).
-**Decisión (no-regresión, fuera de alcance SEO/Prompt 11):** `generateMetadata`, `generateStaticParams` y el
-`<script type="application/ld+json">` de `[slug]/page.tsx` (además de `sitemap.ts`/`opengraph-image.tsx`, ya
-fuera de alcance) siguen resolviendo con `getVehiculoBySlug`/`getAllSlugs` de `lib/vehiculos.ts` contra
-`content/vehiculos` — mismo criterio ya aplicado a `jsonLdDealer()` en la home (grupo A). El JSON-LD usa el
-`marcaNombre` YA resuelto contra Payload (no requiere el fixture de marcas).
-**Verificado:** catálogo completo (12), `?marca=toyota` (2, Corolla+Hilux), contador interpolado correcto en ambos
-casos; detalle Corolla con specs/badge/WhatsApp (`v-001` en el href) y 3 relacionados (Golf/Kicks/Duster);
-Tucson (vendido) con CTA "Consultar disponibilidad similar" y `v-008` en el href. `catalog.spec.ts` 7/7 +
-`detalle.spec.ts` 7/7 verdes; `npm run test:e2e:smoke` 60/60 verde; `check:content` 124/135 (sin cambios).
-`typecheck` 0, `lint` 0. Grep: cero `fetch('/api')` nuevo; cero import de `content` en las 2 rutas ni en
-`Related.tsx` (sólo `generateMetadata`/JSON-LD, documentado arriba como fuera de alcance).
-**Graphify:** 855 nodos · 977 aristas · 101 comunidades.
-
-**Paso 030 completo — Migración grupo C: ContactCta + ContactForm + TasacionForm + /gracias (solo copy visible).**
-Tercer grupo migrado de `src/content` a Payload vía Local API — únicamente el copy VISIBLE del render; la Server
-Action (`lib/actions/leads.ts`: honeypot, zod, `appendLead`, redirect) no se tocó. Home `page.tsx` agrega al
-`Promise.all` del grupo B: `findGlobal('formCopy')` y `findGlobal('site')` (como `siteGlobal`, para no colisionar
-con el `site` importado de `content/site` que sigue alimentando `export const metadata`, estático y fuera de
-alcance). `ContactCta` ahora recibe `headings` (subset `Pick<SectionHeading, contactoCta*|tasacion*>`), `formCopy`
-(objeto `FormCopy` completo, reenviado tal cual) y `site` (`Pick<Site, whatsappNumero|whatsappMensajeBase>`) —
-resuelve el link de WhatsApp igual que antes pero con el número/mensaje de Payload. `ContactForm`/`TasacionForm`
-cada uno tipa su propio `formCopy: Pick<FormCopy, …>` con el subconjunto que consume (`ContactCta` les reenvía el
-objeto `FormCopy` completo; TypeScript lo acepta porque un objeto con más campos que los pedidos por `Pick` sigue
-siendo asignable). `/gracias/page.tsx` pasó a ser un RSC que resuelve `getPayload` + `findGlobal('formCopy')` (antes
-sólo leía `searchParams`) y usa `formCopy.graciasTitulo/Texto/Cta`; `metaGraciasTitulo/Descripcion` de `content/site`
-se mantienen (metadata estática, no async, fuera de alcance).
-**Decisión clave (no-regresión, CDD §4.5):** los `frmErr*`/`frmErrorBanner` que usa la validación server-side de la
-Server Action NO se migraron — siguen siendo un fixture importado de `content/leads` dentro de `lib/actions/leads.ts`
-(intacto, no tocado este paso). Los tres bloques y `/gracias` ya no importan NINGÚN valor de copy de `src/content`
-(`ContactCta`/`ContactForm`/`TasacionForm` perdieron sus imports de `content/leads` y `content/site`; `gracias`
-conservó solo `metaGraciasTitulo`/`metaGraciasDescripcion` para metadata).
-**Verificado:** home renderizada contra Postgres muestra el copy real de CTA/forms (`curl` + grep: título CTA,
-botones "Enviar consulta"/"Quiero vender mi auto"/"Vende tu auto", placeholders "Ej: Toyota"/"Ej: Corolla") y
-`/gracias?tipo=contacto` muestra el mensaje de `formCopy`; `npm run test:e2e:smoke` 60/60 verde; `forms.spec.ts`
-5/5 verde (incluye envío real FRM-01/FRM-02 a `data/leads.jsonl`, honeypot, errores inline, y el spec de
-screenshots 3 breakpoints × 2 temas — detector de regresión visual ya que `shots/` no está trackeado en git).
-`typecheck` 0, `lint` 0, `check:content` 124/135 (sin cambios). Cero `fetch('/api')` nuevo; grep confirma que los
-3 bloques y `/gracias` no importan valores de copy de `src/content` salvo el `metaGracias*` documentado arriba.
-**Graphify:** 854 nodos · 965 aristas · 116 comunidades.
-
-**Paso 029 completo — Migración grupo B: listados de home (FeaturedCatalog, HowItWorks, Differentiators, Testimonials, Faq).**
-Segundo grupo de bloques migrado de `src/content` a Payload vía Local API. Home `page.tsx` agrega a las consultas
-del grupo A: `find` de `vehiculos` (`destacado:{equals:true}`, `_status:{equals:'published'}`, `sort:'order'`),
-`steps`, `features`/`testimonials`/`faq` (con `_status:{equals:'published'}` — tienen `versions.drafts` a diferencia
-de `steps`/`marcas`, que no) y `findGlobal('sectionHeadings')`; todo resuelto en el mismo `Promise.all` y pasado
-como props. `FeaturedCatalog`/`HowItWorks`/`Differentiators`/`Testimonials`/`Faq` dejaron de importar `destacados`/
-`steps`/`features`/`testimonials`/`faq`/títulos de `src/content` — solo `FeaturedCatalog` conserva el import de
-`catalogoChipTodos`/`catalogoChipDisponibles` (labels de los chips "Todos"/"Disponibles": no existen como campo en
+**Paso 032 completo — Migración grupo E: legales + not-found + sitemap + OG raíz + metadata.**
+Quinto grupo migrado. `/privacidad` y `/terminos` resuelven `findGlobal('legal')`; `legal.privacidad.cuerpo`/
+`legal.terminos.cuerpo` son ahora `{parrafo}[]` (antes `string[]`) — el `.map` renderiza `item.parrafo` con
+`key={item.id ?? i}`. `not-found.tsx` (RSC — Next lo trata como server pese a no llevar `'use client'`) resuelve
+`findGlobal('errorPages')`. `sitemap.ts` resuelve `find('vehiculos',{where:{_status:published},sort:'order',
+limit:1000})`; sigue usando `siteUrl` (`lib/seo.ts`, lee `NEXT_PUBLIC_SITE_URL` — pública, no secreto) como base,
+no el `NEXT_PUBLIC_SERVER_URL` que sugería el prompt (esa var no existe en este proyecto). `opengraph-image.tsx`
+(raíz) resuelve `findGlobal('site')` y usa `site.nombre`/`site.seo.ogClaim`/`site.direccion` en el render; el
+export `alt` NO puede ser async (Next lo lee estáticamente) así que queda como literal documentado (excepción,
+ver abajo). `generateMetadata` de home/catálogo/gracias/privacidad/términos pasó de `export const metadata`
+(objeto estático) a función async con `findGlobal('site')` + `site.seo.meta*`.
+**Trampa detectada en detalle (`[slug]/page.tsx`):** el prompt sugería `.replace('{km}', formatKm(v.kilometraje))`
+para `metaDetalleDescripcion`, pero el patrón sembrado ya trae `" km"` pegado al token (`"{km} km, {transmision}"`,
+idéntico a la plantilla de Fase 1) — usar `formatKm` (que también agrega `" km"`) duplicaba el sufijo
+(`"42,000 km km"`). Se usa `new Intl.NumberFormat("es-MX").format(kilometraje)` (sin unidad) para el reemplazo,
+igual que hacía la función de Fase 1; verificado contra `e2e/seo.spec.ts` ("Corolla XEI 2021, 42,000 km,
+Automática...").
+**Decisión de alcance (`[slug]/page.tsx`):** el prompt 11 sólo enumera `generateMetadata` del detalle (migrado a
+Payload: `find('vehiculos',{slug,_status:published})` + `findGlobal('site')`/`findGlobal('uiLabels')` para
+`transmisionLabels`). `generateStaticParams` y el `<script type="application/ld+json">` (JSON-LD Vehicle) NO están
+en el OBJETIVO/CONSULTAS LITERALES de este prompt y siguen leyendo `getVehiculoBySlug`/`getAllSlugs` de
+`lib/vehiculos.ts` contra `content/vehiculos` (fixture) — igual que `vehiculos/[slug]/opengraph-image.tsx`
+(NO migrado: el prompt da una única consulta genérica de `opengraph-image.tsx`, que se interpretó como la raíz).
+`getAllVehiculos` (lib/vehiculos.ts) se eliminó por quedar sin caller (era sólo de `sitemap.ts`), mismo criterio
+que `getRelacionados` en el grupo D.
+**Excepción `error.tsx` (§4.6 CDD, permanente):** es `'use client'` (boundary de error, exigido por Next) y no
+puede llamar `getPayload`. Sus 2 strings (`errorBoundaryTexto`, `volverAlInicio`) siguen en `src/content/errors.ts`
+como fixture; se siembran igual en `errorPages` para que el admin los muestre (coherencia), con
+`admin.description` aclarando que es editable sólo por despliegue. No es regresión: mismo texto renderizado.
+**Estado de error de DB:** no se agregó try/catch nuevo en las rutas RSC migradas (page.tsx/not-found.tsx ya
+caen al `error.tsx` boundary de Next si `getPayload` falla, que en producción nunca expone stack trace; `sitemap.ts`/
+`opengraph-image.tsx`/`generateMetadata` no son parte del árbol de React y devuelven el 500 genérico de Next,
+también sin stack trace) — mismo criterio (sin manejo ad-hoc) que los grupos A-D.
+**Verificado:** metas de las 6 rutas (título/descripción/canonical/OG) idénticas a Fase 1 vía `curl`; 404 con texto
+de Payload; `sitemap.xml` con los 12 slugs published + 4 rutas estáticas, sin `/gracias`; OG raíz y de detalle
+responden 200 `image/png`. `e2e/seo.spec.ts` 21/21, suite `@smoke` completa 60/60, cero diff en `shots/`
+(legales + 404, 3 breakpoints × 2 temas). `check:content`/`check:tokens`/typecheck/lint en 0.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 

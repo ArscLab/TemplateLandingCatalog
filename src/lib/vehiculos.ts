@@ -1,9 +1,5 @@
 import { vehiculos, type Vehiculo } from "@/content/vehiculos";
 
-export function getAllVehiculos(): Vehiculo[] {
-  return vehiculos;
-}
-
 export function getVehiculoBySlug(slug: string): Vehiculo | undefined {
   return vehiculos.find((v) => v.slug === slug);
 }

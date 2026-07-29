@@ -3,8 +3,7 @@ import DOMPurify from "isomorphic-dompurify";
 import { notFound } from "next/navigation";
 import { getPayload } from "payload";
 import config from "@payload-config";
-import { transmisionLabels, type Vehiculo as VehiculoContent } from "@/content/vehiculos";
-import { metaDetalleTitulo, metaDetalleDescripcion, site } from "@/content/site";
+import type { Vehiculo as VehiculoContent } from "@/content/vehiculos";
 import { getVehiculoBySlug, getAllSlugs } from "@/lib/vehiculos";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
 import { jsonLdVehicle, toJsonLdScript } from "@/lib/seo";
@@ -25,16 +24,33 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const vehiculo = getVehiculoBySlug(slug);
+  const payload = await getPayload({ config });
+
+  const res = await payload.find({
+    collection: "vehiculos",
+    where: { slug: { equals: slug }, _status: { equals: "published" } },
+    limit: 1,
+  });
+  const vehiculo = res.docs[0];
   if (!vehiculo) return {};
 
-  const titulo = metaDetalleTitulo(vehiculo.modelo, vehiculo.anio); // TXT-114
-  const descripcion = metaDetalleDescripcion(
-    vehiculo.modelo,
-    vehiculo.anio,
-    new Intl.NumberFormat("es-MX").format(vehiculo.kilometraje),
-    transmisionLabels[vehiculo.transmision],
-  ); // TXT-115
+  const [siteGlobal, uiLabels] = await Promise.all([
+    payload.findGlobal({ slug: "site" }),
+    payload.findGlobal({ slug: "uiLabels" }),
+  ]);
+
+  // Los patrones sembrados (site.seo.metaDetalle*) ya traen el " km" literal
+  // pegado al token {km} (idéntico a la plantilla de Fase 1: `${km} km, ...`),
+  // así que el reemplazo va con el número solo — usar formatKm (que agrega
+  // "km" de nuevo) duplicaría el sufijo ("42,000 km km").
+  const titulo = siteGlobal.seo.metaDetalleTitulo // TXT-114
+    .replace("{modelo}", vehiculo.modelo)
+    .replace("{anio}", String(vehiculo.anio));
+  const descripcion = siteGlobal.seo.metaDetalleDescripcion // TXT-115
+    .replace("{modelo}", vehiculo.modelo)
+    .replace("{anio}", String(vehiculo.anio))
+    .replace("{km}", new Intl.NumberFormat("es-MX").format(vehiculo.kilometraje))
+    .replace("{transmision}", uiLabels.transmisionLabels[vehiculo.transmision]);
 
   return {
     title: titulo,
@@ -43,7 +59,7 @@ export async function generateMetadata({
     openGraph: {
       title: titulo,
       description: descripcion,
-      siteName: site.nombre,
+      siteName: siteGlobal.nombre,
       type: "website",
     },
   };
@@ -54,11 +70,14 @@ export async function generateMetadata({
    WhatsAppButton (CMP-17, inline + flotante) y relacionados (SEC-12). Desktop:
    galería ~60% izquierda + ficha sticky derecha. Vendido → badge + CTA TXT-099
    (lo resuelve WhatsAppButton según el estado).
-   `generateMetadata`/JSON-LD siguen leyendo `content/vehiculos` (via
-   `getVehiculoBySlug`, sin cambios): SEO/sitemap/OG quedan fuera de alcance de
-   este paso (Prompt 11) — mismo criterio que `jsonLdDealer()` en la home. El
-   render visible (galería, ficha, WhatsApp, relacionados) sí resuelve contra
-   Payload, fuente de verdad de este paso. */
+   Prompt 11 (grupo E) migró `generateMetadata` de esta ruta a Payload (arriba)
+   — el OBJETIVO/CONSULTAS LITERALES del prompt sólo enumeran esa función para
+   el detalle, no `generateStaticParams` ni el `<script>` JSON-LD. Esos dos
+   siguen leyendo `content/vehiculos` (via `getVehiculoBySlug`/`getAllSlugs`,
+   sin cambios) — mismo criterio que `jsonLdDealer()` en la home, deliberadamente
+   fuera de alcance de este paso (ver CLAUDE.md §Decisiones). El render visible
+   (galería, ficha, WhatsApp, relacionados) sigue resolviendo contra Payload,
+   fuente de verdad desde el grupo D. */
 export default async function VehiculoDetallePage({
   params,
 }: {
@@ -126,12 +145,7 @@ export default async function VehiculoDetallePage({
       {vehiculoSeo && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: DOMPurify.sanitize(toJsonLdScript(jsonLdVehicle(vehiculoSeo, marca.nombre)), {
-              ALLOWED_TAGS: [],
-              ALLOWED_ATTR: [],
-            }),
-          }}
+          dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(toJsonLdScript(jsonLdVehicle(vehiculoSeo, marca.nombre)), { ALLOWED_TAGS: [], ALLOWED_ATTR: [] }) }}
         />
       )}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">

@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getPayload } from "payload";
 import config from "@payload-config";
-import { metaCatalogoTitulo, metaCatalogoDescripcion, site } from "@/content/site";
 import { filterVehiculos } from "@/lib/vehiculos";
 import { VehicleCard } from "@/components/ui/VehicleCard";
 import { FilterSidebar, FilterDrawer } from "@/components/ui/FilterSidebar";
@@ -10,17 +9,22 @@ import { SortSelect } from "@/components/ui/SortSelect";
 import { ResultsCount } from "@/components/ui/ResultsCount";
 import { Button } from "@/components/ui/Button";
 
-export const metadata: Metadata = {
-  title: metaCatalogoTitulo, // TXT-112
-  description: metaCatalogoDescripcion, // TXT-113
-  alternates: { canonical: "/vehiculos" },
-  openGraph: {
-    title: metaCatalogoTitulo,
-    description: metaCatalogoDescripcion,
-    siteName: site.nombre,
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const payload = await getPayload({ config });
+  const site = await payload.findGlobal({ slug: "site" });
+
+  return {
+    title: site.seo.metaCatalogoTitulo, // TXT-112
+    description: site.seo.metaCatalogoDescripcion, // TXT-113
+    alternates: { canonical: "/vehiculos" },
+    openGraph: {
+      title: site.seo.metaCatalogoTitulo,
+      description: site.seo.metaCatalogoDescripcion,
+      siteName: site.nombre,
+      type: "website",
+    },
+  };
+}
 
 type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
