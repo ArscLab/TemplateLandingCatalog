@@ -33,3 +33,4 @@
 | 2026-07-28 23:27:57 | 001 | 001-instalacion-e-integracion-base-de-pa | opus | claude | 800.6 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=24 |
 | 2026-07-29 03:54:20 | 002 | 002-colecciones-de-catalogo-vehiculos-ma | sonnet | claude | 256.0 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=7 |
 | 2026-07-29 03:57:28 | 003 | 003-colecciones-de-home-leads | haiku | claude | 184.3 | ✅ éxito | fase=cms; cap=BASICO; archivos_modificados=9 |
+| 2026-07-29 04:01:38 | 004 | 004-globals-de-contenido-grupo-1-site-na | haiku | claude | 245.4 | ✅ éxito | fase=cms; cap=BASICO; archivos_modificados=10 |
