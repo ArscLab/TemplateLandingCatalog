@@ -1,8 +1,13 @@
-import { steps } from "@/content/steps";
+import type { Step } from "@/payload-types";
 import { Icon } from "@/components/ui/Icon";
 import { Card } from "@/components/ui/Card";
 import { Reveal } from "@/components/blocks/Reveal";
 import { Stagger } from "@/components/ui/Stagger";
+
+type HowItWorksProps = {
+  steps: Step[];
+  titulo: string;
+};
 
 /* SEC-04 — Cómo funciona. 3 pasos numerados con icono lucide dinámico
    (resuelto vía whitelist en Icon.tsx). Apilado en mobile, 3 columnas en
@@ -10,11 +15,11 @@ import { Stagger } from "@/components/ui/Stagger";
    (visible en el hueco entre cards — las cards, sin z-index explícito, ya
    pintan por encima de la línea absoluta por ser el siguiente stacking
    context; `relative z-10` en el grid lo deja explícito). */
-export function HowItWorks() {
+export function HowItWorks({ steps, titulo }: HowItWorksProps) {
   return (
     <section id="como-funciona" className="mx-auto max-w-6xl px-4 py-16 md:px-8">
       <Reveal>
-        <h2 className="text-center text-h2 text-foreground">{steps.titulo}</h2>
+        <h2 className="text-center text-h2 text-foreground">{titulo}</h2>
       </Reveal>
 
       <div className="relative mt-12">
@@ -27,7 +32,7 @@ export function HowItWorks() {
           className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-3"
           itemClassName="h-full"
         >
-          {steps.items.map((step) => (
+          {steps.map((step) => (
             <Card key={step.numero} className="flex h-full flex-col gap-4">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">

@@ -40,15 +40,53 @@ export const metadata: Metadata = {
    (consumidos por NavShell/FooterShell, que sí renderiza directamente). */
 export default async function HomePage() {
   const payload = await getPayload({ config });
-  const [hero, announcement, trustBar, anioRangosResult, precioRangosResult, marcasResult] =
-    await Promise.all([
-      payload.findGlobal({ slug: "hero" }),
-      payload.findGlobal({ slug: "announcement" }),
-      payload.findGlobal({ slug: "trustBar" }),
-      payload.find({ collection: "searchRangosAnio", sort: "order", limit: 100 }),
-      payload.find({ collection: "searchRangosPrecio", sort: "order", limit: 100 }),
-      payload.find({ collection: "marcas", sort: "order", limit: 100 }),
-    ]);
+  const [
+    hero,
+    announcement,
+    trustBar,
+    anioRangosResult,
+    precioRangosResult,
+    marcasResult,
+    destacadosResult,
+    stepsResult,
+    featuresResult,
+    testimonialsResult,
+    faqResult,
+    headings,
+  ] = await Promise.all([
+    payload.findGlobal({ slug: "hero" }),
+    payload.findGlobal({ slug: "announcement" }),
+    payload.findGlobal({ slug: "trustBar" }),
+    payload.find({ collection: "searchRangosAnio", sort: "order", limit: 100 }),
+    payload.find({ collection: "searchRangosPrecio", sort: "order", limit: 100 }),
+    payload.find({ collection: "marcas", sort: "order", limit: 100 }),
+    payload.find({
+      collection: "vehiculos",
+      where: { destacado: { equals: true }, _status: { equals: "published" } },
+      sort: "order",
+      limit: 100,
+    }),
+    payload.find({ collection: "steps", sort: "order", limit: 100 }),
+    payload.find({
+      collection: "features",
+      where: { _status: { equals: "published" } },
+      sort: "order",
+      limit: 100,
+    }),
+    payload.find({
+      collection: "testimonials",
+      where: { _status: { equals: "published" } },
+      sort: "order",
+      limit: 100,
+    }),
+    payload.find({
+      collection: "faq",
+      where: { _status: { equals: "published" } },
+      sort: "order",
+      limit: 100,
+    }),
+    payload.findGlobal({ slug: "sectionHeadings" }),
+  ]);
 
   const vehiculoDestacado =
     typeof hero.vehiculoDestacado === "object"
@@ -70,11 +108,17 @@ export default async function HomePage() {
         marcas={marcasResult.docs}
       />
       <TrustBar items={trustBar.items} />
-      <FeaturedCatalog />
-      <HowItWorks />
-      <Differentiators />
-      <Testimonials />
-      <Faq />
+      <FeaturedCatalog
+        destacados={destacadosResult.docs}
+        marcas={marcasResult.docs}
+        titulo={headings.catalogoDestacadoTitulo}
+        link={headings.catalogoDestacadoLink}
+        vacio={headings.catalogoDestacadoVacio}
+      />
+      <HowItWorks steps={stepsResult.docs} titulo={headings.stepsTitulo} />
+      <Differentiators features={featuresResult.docs} titulo={headings.featuresTitulo} />
+      <Testimonials testimonials={testimonialsResult.docs} titulo={headings.testimonialsTitulo} />
+      <Faq faq={faqResult.docs} titulo={headings.faqTitulo} />
       <div id="tasacion" className="sr-only" aria-hidden="true" />
       <ContactCta />
     </>

@@ -7,8 +7,16 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { formatKm } from "@/lib/format";
 import { estadoLabels, transmisionLabels, type Vehiculo } from "@/content/vehiculos";
 
+/* Pick en vez de `Vehiculo` completo: esta card la consumen tanto bloques ya
+   migrados a Payload (FeaturedCatalog) como rutas aún no migradas (/vehiculos,
+   Related — content/vehiculos.ts), y el único campo que difiere de forma
+   incompatible entre ambas fuentes es `marca` (string vs relación poblada),
+   que esta card ni siquiera renderiza. */
 type VehicleCardProps = {
-  vehiculo: Vehiculo;
+  vehiculo: Pick<
+    Vehiculo,
+    "slug" | "modelo" | "anio" | "precio" | "kilometraje" | "transmision" | "estado" | "galeria"
+  >;
 };
 
 /* CMP-13 — VehicleCard (final). Media (VehicleRender 4:3) con el badge de estado
