@@ -36,3 +36,4 @@
 | 2026-07-29 04:01:38 | 004 | 004-globals-de-contenido-grupo-1-site-na | haiku | claude | 245.4 | ✅ éxito | fase=cms; cap=BASICO; archivos_modificados=10 |
 | 2026-07-29 04:04:54 | 005 | 005-globals-de-copy-grupo-2-sectionheadi | haiku | claude | 191.1 | ✅ éxito | fase=cms; cap=BASICO; archivos_modificados=8 |
 | 2026-07-29 04:13:34 | 006 | 006-seeds-1-1-idempotentes-desde-src-con | sonnet | claude | 515.6 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=4 |
+| 2026-07-29 04:24:54 | 007 | 007-migracion-grupo-a-layout-globals-de | sonnet | claude | 674.9 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=9 |
