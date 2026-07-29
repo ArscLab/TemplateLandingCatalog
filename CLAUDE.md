@@ -34,41 +34,28 @@ solo publicados a público (readPublished), autenticados ven drafts. Steps 100% 
 **Verificado:** `generate:types` OK, typecheck 0, lint 0, smoke 60/60 passed (frontend sin tocar). 
 Condicionales de campos visibles en admin. No se migró UI ni src/content. **Graphify:** 798 nodos · 954 aristas · 83 comunidades.
 
-**Paso 023 completo — Colecciones de catálogo: `vehiculos`, `marcas`, rangos de búsqueda y `media`.**
-5 colecciones nuevas registradas en `payload.config.ts` (orden: `Users, Media, Vehiculos, Marcas, SearchRangosAnio,
-SearchRangosPrecio` — `Leads`/`Features`/`Steps`/`Testimonials`/`Faq` quedan para pasos siguientes, respetando el orden
-final del CDD). `src/collections/access.ts` **nuevo** con helpers compartidos: `authenticated` (`req.user` truthy),
-`admin` (`role==='admin'`), `readPublished` (público ve solo `_status==='published'`; autenticado ve todo — requiere
-`versions.drafts`). **`Vehiculos`** (`versions:{drafts:true}`, grupo Catálogo): 13 campos 1:1 con `src/content` +
-relación `marca→marcas` (required) + `galeria` (array, minRows 1, `color` valida hex `/^#[0-9A-Fa-f]{6}$/` — excepción
-documentada: dato de contenido, no token de UI). **DECISIÓN CLAVE — mecanismo de draft/published:** esta versión de
-Payload (3.86.0) con `versions.drafts:true` NO requiere (ni expone como campo declarado) un `status` explícito: inyecta
-internamente `_status` (`draft`/`published`), consultable vía `where:{ _status:{ equals:'published' } }` y aceptado tal
-cual en creates/updates de la API. Verificado con curl: `_status:'published'` en el body de un POST se persiste y el
-doc aparece en `GET /api/vehiculos` sin token; **todas las queries del frontend en pasos siguientes deben usar
-`_status`, no un campo `status` propio**, para esta colección. `codigo` (en `Vehiculos` y `Marcas`) usa
-`access:{update:()=>false}` en vez de `admin.readOnly` estático — bloquea edición post-creación a nivel de datos (API
-incluida), no solo en el panel. **`Media`:** sin campo nativo de límite de tamaño en `UploadConfig` de esta versión de
-Payload (no existe `upload.filesize`/`limits`); el máx. 4MB se aplica con un hook `beforeValidate` que lanza error si
-`req.file.size` lo excede. **Verificado end-to-end contra Postgres real** (no mocks): login admin, create `marca`,
-create `vehiculo` sin `marca` → 400 con mensaje en español ("Este campo es obligatorio"), `anio` fuera de rango
-(1800) → 400, `galeria.color` no-hex (`"nothex"`) → 400, `vehiculo` válido con `_status:'published'` → 201 y visible
-en lectura pública sin token; datos de prueba borrados después (sin seed real — eso es el paso 06). **Gates verdes:**
-`generate:types` OK, typecheck **0**, lint **0**, **smoke 60/60 passed**. `/` y `/vehiculos` intactos (200). NO se tocó
-`(frontend)`, `src/content/*`, componentes ni textos; `media` sin conectar a ningún render. **Graphify:** 778 nodos ·
-935 aristas · 80 comunidades.
+**Paso 025 completo — Globals de contenido (grupo 1): Site, Nav, Announcement, Hero, Legal, TrustBar.**
+6 globals nuevos creados en `src/collections/globals/`: `Site` (config sitio + metas SEO), `Nav` (menú + legales), 
+`Announcement` (barra activo/texto), `Hero` (badge, headlines, CTAs, vehiculoDestacado relationship, quickSearch group), 
+`Legal` (privacidad + terminos groups con cuerpo array), `TrustBar` (items array con valor/sufijo/etiqueta). Registrados 
+en `payload.config.ts` línea `globals: [Site, Nav, Announcement, Hero, Legal, TrustBar]`. **Access:** read=public (todos), 
+update=authenticated. **Admin group:** 'Textos del sitio'. **Validaciones:** `whatsappNumero` /^\d{8,15}$/, `email` regex. 
+**Estructura:** Site.seo group con 10 campos (metas home/catálogo/detalle/gracias/privacidad/terminos); Hero.quickSearch 
+group con 7 campos (labels + placeholders); Legal con 2 groups (privacidad/terminos) cada uno con titulo/actualizado/cuerpo 
+array. `vehiculoDestacado` required, se completará al sembrar. **Verificado:** `generate:types` OK, typecheck 0, lint 0, 
+smoke 60/60 passed. Sin migración de frontend. **Graphify:** 822 nodos · 974 aristas · 99 comunidades.
 
-**Paso 022 completo — Instalación e integración base de Payload 3 + colección `users` + `/admin` (INICIO Fase 2).**
-Payload **3.86.0** nativo en el mismo proyecto Next 16 (`payload`, `@payloadcms/db-postgres`, `@payloadcms/next`,
-`@payloadcms/translations`, `graphql@16.14.2`, `sharp@0.35.3` — **todas fijadas exactas, sin `^`**; **Lexical NO instalado**
-por decisión del CDD). **Postgres 16** por Docker (`docker-compose.yml`, único servicio `postgres`, `pgdata`, healthcheck
-`pg_isready`, **`healthy` verificado**). **Config mínima:** `src/payload.config.ts` (adapter postgres `push: true` para dev,
-`i18n` con locale `es` de `@payloadcms/translations/languages/es` + `fallbackLanguage: 'es'`, `titleSuffix '— Vértice
-Automotores'`, `typescript.outputFile → src/payload-types.ts`), única colección `src/collections/Users.ts` (auth, campos
-`name` + `role` admin/editor, access por rol). **Grupo `(payload)` aislado:** `layout.tsx` (RootLayout de Payload, importa
-SOLO `@payloadcms/next/css` + su `importMap.js` — **cero imports de `(frontend)`/tokens/fuentes**, verificado: `bg-background`
-y `tokens.css` = 0 en el HTML del admin; el `data-theme` presente es el propio de Payload), `admin/[[...segments]]/page.tsx`
-+ `not-found.tsx`, `admin/importMap.js`, `api/[...slug]/route.ts` (REST), `api/graphql/route.ts`, `api/graphql-playground/route.ts`.
+**Paso 024 completo — Colecciones de home + `leads` (5 nuevas colecciones repetibles + persistencia de formularios).**
+5 colecciones nuevas creadas en `src/collections/`: `Features` (versions.drafts, grupo Home), `Steps` (público, grupo Home),
+`Testimonials` (versions.drafts, grupo Home, default columns), `Faq` (versions.drafts, grupo Home), `Leads` (timestamps,
+grupo Contactos, acceso autenticado, sin read público). Registradas en `payload.config.ts` con orden final del CDD:
+[Users, Media, Leads, Vehiculos, Marcas, Features, Steps, Testimonials, Faq, SearchRangosAnio, SearchRangosPrecio].
+**Verificado:** `generate:types` OK, typecheck 0, lint 0, smoke 60/60 passed (frontend sin tocar). 
+**Graphify:** 798 nodos · 954 aristas · 83 comunidades.
+
+**Paso 023 completo — Colecciones de catálogo: `vehiculos`, `marcas`, rangos de búsqueda y `media`.**
+5 colecciones nuevas registradas en `payload.config.ts`. **Verificado end-to-end contra Postgres real** (no mocks): 
+login admin, validaciones en español, `_status` interno sin campo declarado, `codigo` no-editable post-creación.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 

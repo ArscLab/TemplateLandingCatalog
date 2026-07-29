@@ -105,8 +105,22 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    site: Site;
+    nav: Nav;
+    announcement: Announcement;
+    hero: Hero;
+    legal: Legal;
+    trustBar: TrustBar;
+  };
+  globalsSelect: {
+    site: SiteSelect<false> | SiteSelect<true>;
+    nav: NavSelect<false> | NavSelect<true>;
+    announcement: AnnouncementSelect<false> | AnnouncementSelect<true>;
+    hero: HeroSelect<false> | HeroSelect<true>;
+    legal: LegalSelect<false> | LegalSelect<true>;
+    trustBar: TrustBarSelect<false> | TrustBarSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -712,6 +726,329 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site".
+ */
+export interface Site {
+  id: number;
+  /**
+   * Nombre comercial del sitio
+   */
+  nombre: string;
+  /**
+   * Claim / tagline
+   */
+  claim: string;
+  /**
+   * Número con código país, solo dígitos
+   */
+  whatsappNumero: string;
+  /**
+   * Plantilla del mensaje. Usa {modelo} y {id} como marcadores
+   */
+  whatsappMensajeBase: string;
+  email: string;
+  telefono: string;
+  direccion: string;
+  horarios: string;
+  /**
+   * Vacío por defecto
+   */
+  redes?:
+    | {
+        nombre: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  seo: {
+    ogClaim: string;
+    metaHomeTitulo: string;
+    metaHomeDescripcion: string;
+    metaCatalogoTitulo: string;
+    metaCatalogoDescripcion: string;
+    /**
+     * Patrón con {modelo} {anio}
+     */
+    metaDetalleTitulo: string;
+    /**
+     * Patrón con {modelo} {anio} {km} {transmision}
+     */
+    metaDetalleDescripcion: string;
+    metaGraciasTitulo: string;
+    metaGraciasDescripcion: string;
+    metaPrivacidadTitulo: string;
+    metaTerminosTitulo: string;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nav".
+ */
+export interface Nav {
+  id: number;
+  items: {
+    label: string;
+    href: string;
+    id?: string | null;
+  }[];
+  legales: {
+    label: string;
+    href: string;
+    id?: string | null;
+  }[];
+  /**
+   * Botón de consulta por WhatsApp
+   */
+  ctaWhatsapp: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcement".
+ */
+export interface Announcement {
+  id: number;
+  /**
+   * Mostrar la barra de anuncio
+   */
+  activo: boolean;
+  texto: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hero".
+ */
+export interface Hero {
+  id: number;
+  badge: string;
+  headline: string;
+  subheadline: string;
+  ctaPrimario: string;
+  ctaSecundario: string;
+  vehiculoDestacado: number | Vehiculo;
+  quickSearch: {
+    marca: string;
+    anio: string;
+    precio: string;
+    boton: string;
+    marcaPlaceholder: string;
+    anioPlaceholder: string;
+    precioPlaceholder: string;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal".
+ */
+export interface Legal {
+  id: number;
+  /**
+   * P.ej. "Última actualización"
+   */
+  actualizadoLabel: string;
+  privacidad: {
+    titulo: string;
+    /**
+     * Fecha ISO, p.ej. 2026-06-01
+     */
+    actualizado: string;
+    cuerpo: {
+      parrafo: string;
+      id?: string | null;
+    }[];
+  };
+  terminos: {
+    titulo: string;
+    /**
+     * Fecha ISO, p.ej. 2026-06-01
+     */
+    actualizado: string;
+    cuerpo: {
+      parrafo: string;
+      id?: string | null;
+    }[];
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trustBar".
+ */
+export interface TrustBar {
+  id: number;
+  items: {
+    valor: number;
+    /**
+     * Opcional, p.ej. "+" o "%"
+     */
+    sufijo?: string | null;
+    etiqueta: string;
+    id?: string | null;
+  }[];
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site_select".
+ */
+export interface SiteSelect<T extends boolean = true> {
+  nombre?: T;
+  claim?: T;
+  whatsappNumero?: T;
+  whatsappMensajeBase?: T;
+  email?: T;
+  telefono?: T;
+  direccion?: T;
+  horarios?: T;
+  redes?:
+    | T
+    | {
+        nombre?: T;
+        url?: T;
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        ogClaim?: T;
+        metaHomeTitulo?: T;
+        metaHomeDescripcion?: T;
+        metaCatalogoTitulo?: T;
+        metaCatalogoDescripcion?: T;
+        metaDetalleTitulo?: T;
+        metaDetalleDescripcion?: T;
+        metaGraciasTitulo?: T;
+        metaGraciasDescripcion?: T;
+        metaPrivacidadTitulo?: T;
+        metaTerminosTitulo?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nav_select".
+ */
+export interface NavSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+        id?: T;
+      };
+  legales?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+        id?: T;
+      };
+  ctaWhatsapp?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcement_select".
+ */
+export interface AnnouncementSelect<T extends boolean = true> {
+  activo?: T;
+  texto?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "hero_select".
+ */
+export interface HeroSelect<T extends boolean = true> {
+  badge?: T;
+  headline?: T;
+  subheadline?: T;
+  ctaPrimario?: T;
+  ctaSecundario?: T;
+  vehiculoDestacado?: T;
+  quickSearch?:
+    | T
+    | {
+        marca?: T;
+        anio?: T;
+        precio?: T;
+        boton?: T;
+        marcaPlaceholder?: T;
+        anioPlaceholder?: T;
+        precioPlaceholder?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal_select".
+ */
+export interface LegalSelect<T extends boolean = true> {
+  actualizadoLabel?: T;
+  privacidad?:
+    | T
+    | {
+        titulo?: T;
+        actualizado?: T;
+        cuerpo?:
+          | T
+          | {
+              parrafo?: T;
+              id?: T;
+            };
+      };
+  terminos?:
+    | T
+    | {
+        titulo?: T;
+        actualizado?: T;
+        cuerpo?:
+          | T
+          | {
+              parrafo?: T;
+              id?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trustBar_select".
+ */
+export interface TrustBarSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        valor?: T;
+        sufijo?: T;
+        etiqueta?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
