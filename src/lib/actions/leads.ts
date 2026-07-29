@@ -2,8 +2,8 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { mkdir, appendFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { getPayload } from "payload";
+import config from "@payload-config";
 import { z, type ZodError } from "zod";
 import {
   frmErrNombre,
@@ -50,10 +50,10 @@ const leadTasacionSchema = z.object({
 
 /* LIB — Server Actions de leads (FRM-01 contacto / FRM-02 tasación).
    Mutación segura por Server Action (ARQUITECTURA.md §5): validación con zod
-   (espejo de la validación cliente), honeypot anti-bot, append a un JSONL local
-   y redirect a /gracias. NUNCA envía a un endpoint externo ni a /api propia.
-   El evento `lead_submit` NO se dispara acá (server, sin `window`): lo dispara
-   `LeadTracker` al montar /gracias — ver ese componente. */
+   (espejo de la validación cliente), honeypot anti-bot, `payload.create`
+   (Local API, overrideAccess) y redirect a /gracias. NUNCA envía a un endpoint
+   externo ni a /api propia. El evento `lead_submit` NO se dispara acá (server,
+   sin `window`): lo dispara `LeadTracker` al montar /gracias — ver ese componente. */
 
 // Nota: un módulo "use server" sólo puede exportar funciones async. Los tipos
 // (borrados en compilación) están permitidos; el estado inicial vive en cada
@@ -96,14 +96,28 @@ function toNumber(value: FormDataEntryValue | null): number {
   return trimmed === "" ? Number.NaN : Number(trimmed);
 }
 
-/**
- * Persiste un lead. Fase 1: append a un JSONL local (mkdir recursivo antes).
- * Fase 2: reemplazar por `await payload.create({ collection: "leads", data: lead })`.
- */
-async function appendLead(lead: Lead): Promise<void> {
-  const file = process.env.LEADS_FILE ?? "data/leads.jsonl";
-  await mkdir(dirname(file), { recursive: true });
-  await appendFile(file, JSON.stringify(lead) + "\n", "utf8");
+/** Persiste un lead en la colección `leads` vía Local API (visitante anónimo → overrideAccess). */
+async function createLead(lead: Lead): Promise<void> {
+  const payload = await getPayload({ config });
+  await payload.create({
+    collection: "leads",
+    overrideAccess: true,
+    data: {
+      formType: lead.form_type,
+      nombre: lead.nombre,
+      telefono: lead.telefono,
+      privacidad: lead.privacidad,
+      status: "nuevo",
+      ...(lead.email ? { email: lead.email } : {}),
+      ...(lead.mensaje ? { mensaje: lead.mensaje } : {}),
+      ...(lead.vehiculoInteres ? { vehiculoInteres: lead.vehiculoInteres } : {}),
+      ...(lead.marcaAuto ? { marcaAuto: lead.marcaAuto } : {}),
+      ...(lead.modeloAuto ? { modeloAuto: lead.modeloAuto } : {}),
+      ...(lead.anioAuto !== undefined ? { anioAuto: lead.anioAuto } : {}),
+      ...(lead.kmAuto !== undefined ? { kmAuto: lead.kmAuto } : {}),
+      ...(lead.userAgent ? { userAgent: lead.userAgent } : {}),
+    },
+  });
 }
 
 async function currentUserAgent(): Promise<string | undefined> {
@@ -145,7 +159,7 @@ export async function submitContacto(
   };
 
   try {
-    await appendLead(lead);
+    await createLead(lead);
   } catch {
     return { ok: false, formError: frmErrorBanner };
   }
@@ -192,7 +206,7 @@ export async function submitTasacion(
   };
 
   try {
-    await appendLead(lead);
+    await createLead(lead);
   } catch {
     return { ok: false, formError: frmErrorBanner };
   }

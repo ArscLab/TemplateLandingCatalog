@@ -1,5 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// e2e/forms.spec.ts verifica los leads vía Payload Local API (Fase 2, paso 12):
+// necesita DATABASE_URI/PAYLOAD_SECRET en el proceso de Playwright, no sólo en
+// el del `webServer` (que Next carga solo). `.env` no existe en CI (usa env vars
+// reales), de ahí el try/catch.
+try {
+  process.loadEnvFile(".env");
+} catch {
+  // sin .env local (p.ej. CI): las env vars ya están en el proceso.
+}
+
 /**
  * Arnés de verificación E2E — Paso 07, cross-engine desde el paso 20.
  *

@@ -1,47 +1,35 @@
 import { test, expect, type Page } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { getPayload, type Payload } from "payload";
+import config from "@payload-config";
 import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
 
 /**
- * FRM-01 (contacto, SEC-08) y FRM-02 (tasación, modal) end-to-end — paso 15.
+ * FRM-01 (contacto, SEC-08) y FRM-02 (tasación, modal) end-to-end — paso 15,
+ * persistencia migrada a Payload en el paso 12 (Fase 2).
  *
- * Los formularios envían por Server Action hasta un JSONL local + redirect a
- * /gracias. Aquí verificamos el happy path leyendo el archivo, además de los
- * caminos de error inline y del honeypot silencioso.
- *
- * El JSONL vive en `process.env.LEADS_FILE` (default data/leads.jsonl), el mismo
- * path que usa la Server Action del dev server. Como sólo esta suite escribe ese
- * archivo, corre en serie y lo truncamos antes de cada test.
+ * Los formularios envían por Server Action hasta `payload.create` (colección
+ * `leads`) + redirect a /gracias. Aquí verificamos el happy path leyendo la
+ * colección vía Local API, además de los caminos de error inline y del
+ * honeypot silencioso. Como sólo esta suite escribe en `leads`, corre en serie
+ * y la vaciamos antes de cada test.
  */
-const LEADS_FILE = process.env.LEADS_FILE ?? "data/leads.jsonl";
+let payload: Payload;
 
-type LeadRow = {
-  form_type: "contacto" | "tasacion";
-  nombre: string;
-  telefono: string;
-  email?: string;
-  mensaje?: string;
-  marcaAuto?: string;
-  modeloAuto?: string;
-  anioAuto?: number;
-  kmAuto?: number;
-  privacidad: boolean;
-  createdAt: string;
-  userAgent?: string;
-};
+test.beforeAll(async () => {
+  payload = await getPayload({ config });
+});
 
-function readLeads(): LeadRow[] {
-  if (!existsSync(LEADS_FILE)) return [];
-  return readFileSync(LEADS_FILE, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as LeadRow);
+async function readLeads() {
+  const { docs } = await payload.find({
+    collection: "leads",
+    sort: "createdAt",
+    limit: 100,
+  });
+  return docs;
 }
 
-function truncateLeads() {
-  mkdirSync(dirname(LEADS_FILE), { recursive: true });
-  writeFileSync(LEADS_FILE, "", "utf8");
+async function truncateLeads() {
+  await payload.delete({ collection: "leads", where: {} });
 }
 
 async function fillContacto(page: Page) {
@@ -58,8 +46,8 @@ async function fillContacto(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
-test.beforeEach(() => {
-  truncateLeads();
+test.beforeEach(async () => {
+  await truncateLeads();
 });
 
 test("@smoke FRM-01 contacto válido escribe lead y redirige a /gracias", async ({
@@ -80,15 +68,16 @@ test("@smoke FRM-01 contacto válido escribe lead y redirige a /gracias", async 
     "contacto",
   );
 
-  const leads = readLeads();
+  const leads = await readLeads();
   expect(leads).toHaveLength(1);
   expect(leads[0]).toMatchObject({
-    form_type: "contacto",
+    formType: "contacto",
     nombre: "Juan Pérez",
     telefono: "11 2233 4455",
     email: "juan@correo.com",
     mensaje: "Hola, me interesa un auto del catálogo.",
     privacidad: true,
+    status: "nuevo",
   });
   expect(typeof leads[0]!.createdAt).toBe("string");
 
@@ -109,7 +98,7 @@ test("@smoke FRM-01 contacto inválido muestra errores inline sin navegar", asyn
     page.getByText("Ingresa tu nombre (mínimo 2 caracteres)."),
   ).toBeVisible();
   expect(page.url()).not.toContain("/gracias");
-  expect(readLeads()).toHaveLength(0);
+  expect(await readLeads()).toHaveLength(0);
 });
 
 test("@smoke FRM-01 honeypot lleno: éxito silencioso sin escribir lead", async ({
@@ -130,7 +119,7 @@ test("@smoke FRM-01 honeypot lleno: éxito silencioso sin escribir lead", async 
   await page.waitForURL(/\/gracias/);
 
   // Silencioso: bot "logra" la página de gracias, pero no se persiste nada.
-  expect(readLeads()).toHaveLength(0);
+  expect(await readLeads()).toHaveLength(0);
 });
 
 test("@smoke FRM-02 tasación válida escribe lead y redirige a /gracias", async ({
@@ -159,10 +148,10 @@ test("@smoke FRM-02 tasación válida escribe lead y redirige a /gracias", async
     "tasacion",
   );
 
-  const leads = readLeads();
+  const leads = await readLeads();
   expect(leads).toHaveLength(1);
   expect(leads[0]).toMatchObject({
-    form_type: "tasacion",
+    formType: "tasacion",
     nombre: "Ana López",
     telefono: "11 9876 5432",
     marcaAuto: "Toyota",
@@ -170,6 +159,7 @@ test("@smoke FRM-02 tasación válida escribe lead y redirige a /gracias", async
     anioAuto: 2019,
     kmAuto: 50000,
     privacidad: true,
+    status: "nuevo",
   });
 
   guard.assertClean();

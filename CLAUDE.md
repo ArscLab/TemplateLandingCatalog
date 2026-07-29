@@ -53,8 +53,31 @@ caen al `error.tsx` boundary de Next si `getPayload` falla, que en producción n
 también sin stack trace) — mismo criterio (sin manejo ad-hoc) que los grupos A-D.
 **Verificado:** metas de las 6 rutas (título/descripción/canonical/OG) idénticas a Fase 1 vía `curl`; 404 con texto
 de Payload; `sitemap.xml` con los 12 slugs published + 4 rutas estáticas, sin `/gracias`; OG raíz y de detalle
-responden 200 `image/png`. `e2e/seo.spec.ts` 21/21, suite `@smoke` completa 60/60, cero diff en `shots/`
-(legales + 404, 3 breakpoints × 2 temas). `check:content`/`check:tokens`/typecheck/lint en 0.
+
+**Paso 033 completo — Server Actions de leads → `payload.create` (retiro de `data/leads.jsonl`).**
+`submitContacto`/`submitTasacion` (`src/lib/actions/leads.ts`) reemplazaron `appendLead()` (fs/JSONL) por
+`createLead()`: `getPayload({config})` + `payload.create({collection:'leads', overrideAccess:true, data})`.
+`overrideAccess:true` porque el visitante anónimo no tiene `req.user` y la colección exige `authenticated` para
+`create`. Honeypot, esquemas zod, mapeo de errores por campo y `redirect('/gracias?tipo=...')` sin cambios; los
+`frmErr*` siguen importados de `content/leads` como fixture. Mapeo `form_type` (tipo `Lead` interno) →
+`formType` (colección Payload). Con `exactOptionalPropertyTypes:true` no se puede pasar `campo: undefined`
+explícito a `payload.create` (los tipos generados declaran `string | null`, no `string | undefined`) — el `data`
+arma los campos opcionales (`email`, `mensaje`, `vehiculoInteres`, `marcaAuto`, `modeloAuto`, `anioAuto`, `kmAuto`,
+`userAgent`) con spreads condicionales en vez de asignación directa. `status:'nuevo'` siempre explícito (coincide
+con el `defaultValue` de la colección). `LEADS_FILE` se retiró de `.env.example` y de `.env` local.
+**e2e/forms.spec.ts migrado:** leía `data/leads.jsonl` directo con `fs`; ahora usa la misma Local API
+(`getPayload({config})` en `beforeAll`, `payload.find`/`payload.delete({where:{}})` para leer/truncar la
+colección `leads` entre tests) — mismo criterio que la Server Action, sin pasar por REST. Requirió cargar
+`DATABASE_URI`/`PAYLOAD_SECRET` en el proceso de Playwright (no sólo en el `webServer`, que Next carga solo):
+`playwright.config.ts` llama `process.loadEnvFile(".env")` en un try/catch (Node 22 nativo, sin dependencia
+nueva; no falla en CI sin `.env`). Matchers actualizados a los nombres de campo de Payload (`formType` en vez de
+`form_type`).
+**Verificado:** 4 specs de `e2e/forms.spec.ts` (@smoke) verdes contra Postgres real — contacto válido, contacto
+inválido (sin lead), honeypot (sin lead), tasación válida — más los 60 tests `@smoke` del proyecto sin
+regresiones. Query directa a la colección `leads` confirmó `formType`/`status:'nuevo'`/campos condicionales
+(tasación no persiste `email`/`mensaje`; contacto no persiste `marcaAuto`/`modeloAuto`/etc., quedan `null`).
+`grep fetch('/api')` sin resultados. `data/leads.jsonl` ya no se escribe (gitignored, no trackeado).
+`npm run typecheck`/`npm run lint`: 0 errores.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -223,3 +246,10 @@ responden 200 `image/png`. `e2e/seo.spec.ts` 21/21, suite `@smoke` completa 60/6
 - `prompts/010-rutas-de-catalogo-y-detalle-version.md`
 - `prompts/011-qa-gate-del-esqueleto-navegable.md`
 - `… (inventario truncado)`
+
+## Graphify
+
+(sincronizado por el orquestador — no editar a mano)
+
+- Último `graphify . --update --code-only` (paso 033): 853 nodos, 953 aristas, 112 comunidades — 3 archivos de
+  código re-extraídos (`src/lib/actions/leads.ts`, `playwright.config.ts`, `e2e/forms.spec.ts`), 151 en caché.
