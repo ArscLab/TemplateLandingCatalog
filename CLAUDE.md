@@ -18,6 +18,33 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 030 completo — Migración grupo C: ContactCta + ContactForm + TasacionForm + /gracias (solo copy visible).**
+Tercer grupo migrado de `src/content` a Payload vía Local API — únicamente el copy VISIBLE del render; la Server
+Action (`lib/actions/leads.ts`: honeypot, zod, `appendLead`, redirect) no se tocó. Home `page.tsx` agrega al
+`Promise.all` del grupo B: `findGlobal('formCopy')` y `findGlobal('site')` (como `siteGlobal`, para no colisionar
+con el `site` importado de `content/site` que sigue alimentando `export const metadata`, estático y fuera de
+alcance). `ContactCta` ahora recibe `headings` (subset `Pick<SectionHeading, contactoCta*|tasacion*>`), `formCopy`
+(objeto `FormCopy` completo, reenviado tal cual) y `site` (`Pick<Site, whatsappNumero|whatsappMensajeBase>`) —
+resuelve el link de WhatsApp igual que antes pero con el número/mensaje de Payload. `ContactForm`/`TasacionForm`
+cada uno tipa su propio `formCopy: Pick<FormCopy, …>` con el subconjunto que consume (`ContactCta` les reenvía el
+objeto `FormCopy` completo; TypeScript lo acepta porque un objeto con más campos que los pedidos por `Pick` sigue
+siendo asignable). `/gracias/page.tsx` pasó a ser un RSC que resuelve `getPayload` + `findGlobal('formCopy')` (antes
+sólo leía `searchParams`) y usa `formCopy.graciasTitulo/Texto/Cta`; `metaGraciasTitulo/Descripcion` de `content/site`
+se mantienen (metadata estática, no async, fuera de alcance).
+**Decisión clave (no-regresión, CDD §4.5):** los `frmErr*`/`frmErrorBanner` que usa la validación server-side de la
+Server Action NO se migraron — siguen siendo un fixture importado de `content/leads` dentro de `lib/actions/leads.ts`
+(intacto, no tocado este paso). Los tres bloques y `/gracias` ya no importan NINGÚN valor de copy de `src/content`
+(`ContactCta`/`ContactForm`/`TasacionForm` perdieron sus imports de `content/leads` y `content/site`; `gracias`
+conservó solo `metaGraciasTitulo`/`metaGraciasDescripcion` para metadata).
+**Verificado:** home renderizada contra Postgres muestra el copy real de CTA/forms (`curl` + grep: título CTA,
+botones "Enviar consulta"/"Quiero vender mi auto"/"Vende tu auto", placeholders "Ej: Toyota"/"Ej: Corolla") y
+`/gracias?tipo=contacto` muestra el mensaje de `formCopy`; `npm run test:e2e:smoke` 60/60 verde; `forms.spec.ts`
+5/5 verde (incluye envío real FRM-01/FRM-02 a `data/leads.jsonl`, honeypot, errores inline, y el spec de
+screenshots 3 breakpoints × 2 temas — detector de regresión visual ya que `shots/` no está trackeado en git).
+`typecheck` 0, `lint` 0, `check:content` 124/135 (sin cambios). Cero `fetch('/api')` nuevo; grep confirma que los
+3 bloques y `/gracias` no importan valores de copy de `src/content` salvo el `metaGracias*` documentado arriba.
+**Graphify:** 854 nodos · 965 aristas · 116 comunidades.
+
 **Paso 029 completo — Migración grupo B: listados de home (FeaturedCatalog, HowItWorks, Differentiators, Testimonials, Faq).**
 Segundo grupo de bloques migrado de `src/content` a Payload vía Local API. Home `page.tsx` agrega a las consultas
 del grupo A: `find` de `vehiculos` (`destacado:{equals:true}`, `_status:{equals:'published'}`, `sort:'order'`),
@@ -53,36 +80,6 @@ Primer grupo de bloques migrado de `src/content` a Payload vía Local API. `(fro
 `async` y resuelve `findGlobal('nav')` + `findGlobal('site')`, pasándolos como props a `NavShell`/`FooterShell`
 (que dejaron de importar `nav`/`site` de `src/content` y ahora los reciben tipados con `payload-types`). Home
 `page.tsx` es `async` y resuelve `findGlobal('hero')`, `findGlobal('announcement')`, `findGlobal('trustBar')` y
-`find` de `searchRangosAnio`/`searchRangosPrecio`/`marcas` (todos `sort:'order'`), pasando todo como props a
-`Hero`/`TrustBar`. `Hero.tsx` y `TrustBar.tsx` dejaron de importar valores de `content/hero`, `content/announcement`
-y `content/stats`; `QuickSearch.tsx` (hoja `'use client'`) recibe `labels`/`anioRangos`/`precioRangos`/`marcas` como
-props en vez de importarlos — cero `getPayload` en componentes hoja. `hero.vehiculoDestacado` llega poblado como
-objeto `Vehiculo` completo por la relación (depth por defecto de Payload, sin `findByID` adicional necesario en la
-práctica, aunque el código mantiene el fallback `typeof === 'object'` por robustez). El select de Marca en
-QuickSearch usa `m.codigo` (no `m.id` numérico de Payload) como `value` — es la clave de negocio 1:1 con el antiguo
-`content/marcas` `id` (p.ej. `"toyota"`), así que sigue matcheando `filterVehiculos` de `/vehiculos` (aún no
-migrado, prompts 08-11).
-**Divergencia registrada vs. el esqueleto del CDD:** `announcement` se consulta en `page.tsx` (no en `layout.tsx`
-como sugiere la fila del CDD/`migration-map.json`) porque Next.js `layout.tsx` envuelve `children` ya renderizado
-y no puede inyectarle props — el único RSC con acceso real a `Hero` (su único consumidor) es la `page.tsx` de home.
-`layout.tsx` solo resuelve `nav`/`site` (consumidos directamente por `NavShell`/`FooterShell`, que sí renderiza).
-`export const metadata` de `layout.tsx` y `page.tsx` (title/description/OG) siguen importando de `content/site`
-sin cambios — la migración de metadata/SEO es un ítem separado en `migration-map.json` (sitemap/opengraph-image/
-`generateMetadata`), fuera del alcance de este paso.
-**Verificado:** `npm run seed` idempotente sin cambios; home renderizada contra Postgres muestra headline/badge/
-quicksearch/trustbar/nav/footer con los valores sembrados (verificado por `curl` + grep del HTML servido);
-`npm run test:e2e:smoke` 60/60 verde; specs completos de `hero.spec.ts`/`shell.spec.ts`/`content-sections.spec.ts`
-(incluye screenshots 3 breakpoints × 2 temas) 14/14 verde, capturas inspeccionadas visualmente sin diferencia
-contra el diseño aprobado (`shots/*.png` no está trackeado en git — el detector de regresión es la suite Playwright,
-no un diff de archivos). `typecheck` 0, `lint` 0, `check:content` 124/135 (sin cambios — el script sigue apuntando
-a fixtures, no al render de Payload, per lo previsto), `check:tokens` OK (8/8 reglas). Cero `fetch('/api')` nuevo;
-grep confirma que `Hero.tsx`/`TrustBar.tsx`/`QuickSearch.tsx`/`page.tsx` (home) ya no importan valores de
-`src/content` (solo `layout.tsx`/`page.tsx` conservan el import de metadata, documentado arriba).
-**Graphify:** 846 nodos · 981 aristas · 99 comunidades.
-
-**Paso 027 completo — Seeds 1:1 idempotentes desde `src/content`.**
-`src/seed/index.ts` (comando `npm run seed`, ejecutado con `tsx --env-file=.env`) compila los `export const`
-de `src/content/*` (que se mantienen como fixtures) a Postgres vía Local API (`getPayload({config})`), sin
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 

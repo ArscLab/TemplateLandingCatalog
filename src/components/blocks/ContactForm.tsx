@@ -2,33 +2,42 @@
 
 import { useActionState } from "react";
 import { submitContacto, type FormState } from "@/lib/actions/leads";
-import {
-  frmLabelNombre,
-  frmLabelTelefono,
-  frmLabelEmail,
-  frmLabelMensaje,
-  frmLabelPrivacidad,
-  frmBotonContacto,
-  frmBotonEnviando,
-  frmPhNombre,
-  frmPhTelefono,
-  frmPhEmail,
-} from "@/content/leads";
+import type { FormCopy } from "@/payload-types";
 import { Field } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+
+type ContactFormProps = {
+  formCopy: Pick<
+    FormCopy,
+    | "frmLabelNombre"
+    | "frmPhNombre"
+    | "frmLabelTelefono"
+    | "frmPhTelefono"
+    | "frmLabelEmail"
+    | "frmPhEmail"
+    | "frmLabelMensaje"
+    | "frmLabelPrivacidad"
+    | "frmBotonContacto"
+    | "frmBotonEnviando"
+  >;
+};
 
 /* FRM-01 — Formulario de contacto (SEC-08). Client leaf: `useActionState`
    conecta con la Server Action `submitContacto`. Estados: idle / enviando
    (botón loading + aria-busy, texto TXT-086) / error (banner TXT-084 con
    role="alert", conserva valores porque el form no se remonta) / errores
    inline por campo (aria-invalid + aria-describedby los provee Field). El
-   honeypot `website` va oculto, aria-hidden y fuera del tab order. */
+   honeypot `website` va oculto, aria-hidden y fuera del tab order.
+   `formCopy` trae el copy VISIBLE (labels/placeholders/botones) desde Payload;
+   los mensajes de error server-side (`state.errors`/`state.formError`) los
+   arma la Server Action con el fixture de `content/leads` (CDD §4.5, no
+   migrado en este paso). */
 /** `exactOptionalPropertyTypes`: omite `error` cuando no hay mensaje (no lo pasa como undefined). */
 const errorProps = (msg?: string) => (msg ? { error: msg } : {});
 
 const initialState: FormState = { ok: false };
 
-export function ContactForm() {
+export function ContactForm({ formCopy }: ContactFormProps) {
   const [state, formAction, pending] = useActionState(submitContacto, initialState);
 
   return (
@@ -43,39 +52,39 @@ export function ContactForm() {
       ) : null}
 
       <Field
-        label={frmLabelNombre}
+        label={formCopy.frmLabelNombre}
         name="nombre"
-        placeholder={frmPhNombre}
+        placeholder={formCopy.frmPhNombre}
         autoComplete="name"
         required
         {...errorProps(state.errors?.nombre)}
       />
       <Field
-        label={frmLabelTelefono}
+        label={formCopy.frmLabelTelefono}
         name="telefono"
         type="tel"
-        placeholder={frmPhTelefono}
+        placeholder={formCopy.frmPhTelefono}
         autoComplete="tel"
         required
         {...errorProps(state.errors?.telefono)}
       />
       <Field
-        label={frmLabelEmail}
+        label={formCopy.frmLabelEmail}
         name="email"
         type="email"
-        placeholder={frmPhEmail}
+        placeholder={formCopy.frmPhEmail}
         autoComplete="email"
         {...errorProps(state.errors?.email)}
       />
       <Field
-        label={frmLabelMensaje}
+        label={formCopy.frmLabelMensaje}
         name="mensaje"
         type="textarea"
         required
         {...errorProps(state.errors?.mensaje)}
       />
       <Field
-        label={frmLabelPrivacidad}
+        label={formCopy.frmLabelPrivacidad}
         name="privacidad"
         type="checkbox"
         required
@@ -93,7 +102,7 @@ export function ContactForm() {
       />
 
       <Button type="submit" loading={pending} className="mt-2">
-        {pending ? frmBotonEnviando : frmBotonContacto}
+        {pending ? formCopy.frmBotonEnviando : formCopy.frmBotonContacto}
       </Button>
     </form>
   );

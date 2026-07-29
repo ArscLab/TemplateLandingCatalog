@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CheckCircle2 } from "lucide-react";
-import { graciasTitulo, graciasTexto, graciasCta } from "@/content/leads";
+import { getPayload } from "payload";
+import config from "@payload-config";
 import { metaGraciasTitulo, metaGraciasDescripcion } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { LeadTracker } from "@/components/ui/LeadTracker";
@@ -28,6 +29,9 @@ export default async function GraciasPage({
   // payload del evento lead_submit (ver LeadTracker más abajo).
   const tipoLead = tipo === "tasacion" ? "tasacion" : "contacto";
 
+  const payload = await getPayload({ config });
+  const formCopy = await payload.findGlobal({ slug: "formCopy" });
+
   return (
     <div
       data-lead-tipo={tipoLead}
@@ -35,10 +39,10 @@ export default async function GraciasPage({
     >
       <LeadTracker formType={tipoLead} />
       <CheckCircle2 className="h-12 w-12 text-success" aria-hidden="true" />
-      <h1 className="text-h1 text-foreground">{graciasTitulo}</h1>
-      <p className="text-base text-muted-foreground">{graciasTexto}</p>
+      <h1 className="text-h1 text-foreground">{formCopy.graciasTitulo}</h1>
+      <p className="text-base text-muted-foreground">{formCopy.graciasTexto}</p>
       <Button asChild size="lg">
-        <Link href="/vehiculos">{graciasCta}</Link>
+        <Link href="/vehiculos">{formCopy.graciasCta}</Link>
       </Button>
     </div>
   );

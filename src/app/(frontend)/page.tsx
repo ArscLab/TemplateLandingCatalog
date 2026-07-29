@@ -53,6 +53,8 @@ export default async function HomePage() {
     testimonialsResult,
     faqResult,
     headings,
+    formCopy,
+    siteGlobal,
   ] = await Promise.all([
     payload.findGlobal({ slug: "hero" }),
     payload.findGlobal({ slug: "announcement" }),
@@ -86,6 +88,8 @@ export default async function HomePage() {
       limit: 100,
     }),
     payload.findGlobal({ slug: "sectionHeadings" }),
+    payload.findGlobal({ slug: "formCopy" }),
+    payload.findGlobal({ slug: "site" }),
   ]);
 
   const vehiculoDestacado =
@@ -120,7 +124,7 @@ export default async function HomePage() {
       <Testimonials testimonials={testimonialsResult.docs} titulo={headings.testimonialsTitulo} />
       <Faq faq={faqResult.docs} titulo={headings.faqTitulo} />
       <div id="tasacion" className="sr-only" aria-hidden="true" />
-      <ContactCta />
+      <ContactCta headings={headings} formCopy={formCopy} site={siteGlobal} />
     </>
   );
 }
