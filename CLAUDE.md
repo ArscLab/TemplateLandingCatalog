@@ -18,6 +18,30 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 023 completo — Colecciones de catálogo: `vehiculos`, `marcas`, rangos de búsqueda y `media`.**
+5 colecciones nuevas registradas en `payload.config.ts` (orden: `Users, Media, Vehiculos, Marcas, SearchRangosAnio,
+SearchRangosPrecio` — `Leads`/`Features`/`Steps`/`Testimonials`/`Faq` quedan para pasos siguientes, respetando el orden
+final del CDD). `src/collections/access.ts` **nuevo** con helpers compartidos: `authenticated` (`req.user` truthy),
+`admin` (`role==='admin'`), `readPublished` (público ve solo `_status==='published'`; autenticado ve todo — requiere
+`versions.drafts`). **`Vehiculos`** (`versions:{drafts:true}`, grupo Catálogo): 13 campos 1:1 con `src/content` +
+relación `marca→marcas` (required) + `galeria` (array, minRows 1, `color` valida hex `/^#[0-9A-Fa-f]{6}$/` — excepción
+documentada: dato de contenido, no token de UI). **DECISIÓN CLAVE — mecanismo de draft/published:** esta versión de
+Payload (3.86.0) con `versions.drafts:true` NO requiere (ni expone como campo declarado) un `status` explícito: inyecta
+internamente `_status` (`draft`/`published`), consultable vía `where:{ _status:{ equals:'published' } }` y aceptado tal
+cual en creates/updates de la API. Verificado con curl: `_status:'published'` en el body de un POST se persiste y el
+doc aparece en `GET /api/vehiculos` sin token; **todas las queries del frontend en pasos siguientes deben usar
+`_status`, no un campo `status` propio**, para esta colección. `codigo` (en `Vehiculos` y `Marcas`) usa
+`access:{update:()=>false}` en vez de `admin.readOnly` estático — bloquea edición post-creación a nivel de datos (API
+incluida), no solo en el panel. **`Media`:** sin campo nativo de límite de tamaño en `UploadConfig` de esta versión de
+Payload (no existe `upload.filesize`/`limits`); el máx. 4MB se aplica con un hook `beforeValidate` que lanza error si
+`req.file.size` lo excede. **Verificado end-to-end contra Postgres real** (no mocks): login admin, create `marca`,
+create `vehiculo` sin `marca` → 400 con mensaje en español ("Este campo es obligatorio"), `anio` fuera de rango
+(1800) → 400, `galeria.color` no-hex (`"nothex"`) → 400, `vehiculo` válido con `_status:'published'` → 201 y visible
+en lectura pública sin token; datos de prueba borrados después (sin seed real — eso es el paso 06). **Gates verdes:**
+`generate:types` OK, typecheck **0**, lint **0**, **smoke 60/60 passed**. `/` y `/vehiculos` intactos (200). NO se tocó
+`(frontend)`, `src/content/*`, componentes ni textos; `media` sin conectar a ningún render. **Graphify:** 778 nodos ·
+935 aristas · 80 comunidades.
+
 **Paso 022 completo — Instalación e integración base de Payload 3 + colección `users` + `/admin` (INICIO Fase 2).**
 Payload **3.86.0** nativo en el mismo proyecto Next 16 (`payload`, `@payloadcms/db-postgres`, `@payloadcms/next`,
 `@payloadcms/translations`, `graphql@16.14.2`, `sharp@0.35.3` — **todas fijadas exactas, sin `^`**; **Lexical NO instalado**
@@ -53,30 +77,6 @@ son la var `EventPayload` de analytics y comentarios "en Fase 2". **Suite contra
 estructura, contrato CMS-Ready, arnés, Fase 2) y `REVISION.md` (DoD por ID, evidencia, Lighthouse, PENDIENTES, cómo
 revisar, qué no se tocó). **Batería final verde:** lint 0 · typecheck 0 · check:tokens OK · check:content OK · a11y 27 ·
 smoke 60 (+ cross-engine 3 motores del paso 020) · Lighthouse **Perf 95/96/96 · A11y 100/98/100 · BP 100 · SEO 100**
-(budgets §10 ✓), CLS 0, TBT 8–34ms. **2 PENDIENTES DECLARADOS (cuantificados, no defectos abiertos):** **(P1)** LCP
-lab-simulado 2.77–2.94s vs 2.5s — techo de la simulación Lantern (LCP real ~140ms; `warn`, no baja budget). **(P2)** JS
-first-load home **~232KB gz** vs sub-budget ≤130KB — piso del stack mandado (Next 16 + React 19 + Framer Motion:
-React+Next ~95–105KB, Framer ~50KB); **sin fuga server-only** (dompurify/zod importados sólo desde server, verificado);
-CSS **8KB gz** (✓ ≤40KB); el gate autoritativo (Lighthouse Perf≥90) pasa a 95–96 porque el JS parsea rápido (TBT ≤34ms).
-Detalle y recomendación (LazyMotion/feature-split para Fase 2) en `REVISION.md` §4.
-
-**Paso 020 completo — QA INTEGRAL cross-engine contra el LDD (§7 QA integral, §8, DoD §13).** Sólo verificación y
-correcciones (sin features, sin tocar `(payload)`/`collections`). **Cross-engine (Chromium+Firefox+WebKit):**
-`playwright.config.ts` parametrizado por `PW_ENGINE` (`chromium` default en desarrollo con `next dev` + hot-reload;
-`all` habilita los 3 motores). El cross-engine corre contra **build de PRODUCCIÓN** (`next build && next start`), no
-`next dev`: prod pre-renderiza (rápido, sin ruido de HMR) — un solo `next dev` no aguanta 3 motores y WebKit agotaba el
-`waitUntil:load`. **`workers:1` en cross-engine** (y CI): en 8 GB de RAM, 3 motores en paralelo contra un `next start`
-disparaban el OOM killer (`npm run start … Killed:9`) a mitad de corrida; con 1 worker sólo vive **un navegador a la vez**
-(pico = 1 browser + server), determinista en cualquier hardware a cambio de duración (~6.6 min). `retries:1` en
-cross-engine/CI (flake de carga puntual —p.ej. click de overlay— NO oculta nada: el flaky se reporta). **3 divergencias
-cross-engine corregidas (todas en el arnés/util, no en producto):** (1) **`e2e/helpers.ts` — aborts engine-agnósticos:**
-la ignore-list de `requestfailed` sólo cubría `net::ERR_ABORTED` (Chromium); se generalizó a `NS_BINDING_ABORTED`
-(Firefox) y `cancelled` (WebKit); además WebKit reporta los **prefetch RSC de `<Link>` abortados como `pageerror`**
-("`?_rsc=…` due to access control checks") — se filtran por patrón exacto (`_rsc=` + "access control checks"), sin tragar
-CORS reales. (2) **`e2e/content-sections.spec.ts` — accordion teclado:** Safari/WebKit **no tabula a `<button>`** salvo
-"Full Keyboard Access" (ajuste de macOS) — NO es defecto de la app; el test usa la tecla canónica del patrón ARIA de
-accordion (**ArrowDown**, foco roving por JS) en WebKit y mantiene **Tab** en Chromium/Firefox. (3) **`src/lib/utils.ts` —
-BUG real de `cn`/tailwind-merge:** `twMerge` no conocía los tokens de tipografía propios (`text-display/h1/h2/h3` de
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -84,6 +84,7 @@ BUG real de `cn`/tailwind-merge:** `twMerge` no conocía los tokens de tipograf�
 
 (sincronizado por el orquestador — no editar a mano)
 
+- `.env`
 - `.env.example`
 - `.gitignore`
 - `.lighthouseci/assertion-results.json`
@@ -207,6 +208,7 @@ BUG real de `cn`/tailwind-merge:** `twMerge` no conocía los tokens de tipograf�
 - `data/leads.jsonl`
 - `data/strings.json`
 - `design-system/catalogoauto/MASTER.md`
+- `docker-compose.yml`
 - `e2e/a11y.spec.ts`
 - `e2e/catalog.spec.ts`
 - `e2e/content-sections.spec.ts`
@@ -224,8 +226,9 @@ BUG real de `cn`/tailwind-merge:** `twMerge` no conocía los tokens de tipograf�
 - `eslint.config.mjs`
 - `historial_prompts.md`
 - `idea.md`
-- `lighthouserc.js`
+- `lighthouserc.cjs`
 - `next-env.d.ts`
+- `next.config.ts`
 - `package-lock.json`
 - `package.json`
 - `playwright.config.ts`
@@ -241,7 +244,4 @@ BUG real de `cn`/tailwind-merge:** `twMerge` no conocía los tokens de tipograf�
 - `prompts/009-todas-las-secciones-de-home-version.md`
 - `prompts/010-rutas-de-catalogo-y-detalle-version.md`
 - `prompts/011-qa-gate-del-esqueleto-navegable.md`
-- `prompts/012-hero-quicksearch-skin-final-sec-01.md`
-- `prompts/013-catalogo-destacado-vehiclecard-barra.md`
-- `prompts/014-como-funciona-diferenciales-testimon.md`
 - `… (inventario truncado)`

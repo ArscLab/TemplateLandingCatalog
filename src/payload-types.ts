@@ -68,6 +68,11 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    media: Media;
+    vehiculos: Vehiculo;
+    marcas: Marca;
+    searchRangosAnio: SearchRangosAnio;
+    searchRangosPrecio: SearchRangosPrecio;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -76,6 +81,11 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    vehiculos: VehiculosSelect<false> | VehiculosSelect<true>;
+    marcas: MarcasSelect<false> | MarcasSelect<true>;
+    searchRangosAnio: SearchRangosAnioSelect<false> | SearchRangosAnioSelect<true>;
+    searchRangosPrecio: SearchRangosPrecioSelect<false> | SearchRangosPrecioSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -144,6 +154,118 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vehiculos".
+ */
+export interface Vehiculo {
+  id: number;
+  /**
+   * ID de negocio, p.ej. v-001 — no editable tras crear
+   */
+  codigo: string;
+  /**
+   * Clave natural para rutas/seed
+   */
+  slug: string;
+  marca: number | Marca;
+  modelo: string;
+  anio: number;
+  precio: number;
+  kilometraje: number;
+  transmision: 'manual' | 'automatica';
+  estado: 'disponible' | 'reservado' | 'vendido';
+  combustible: 'nafta' | 'diesel' | 'hibrido' | 'electrico';
+  descripcion: string;
+  galeria: {
+    seed: string;
+    carroceria: 'sedan' | 'suv' | 'hatchback' | 'pickup' | 'coupe';
+    /**
+     * Color de la unidad — dato de contenido, no token de UI
+     */
+    color: string;
+    alt: string;
+    id?: string | null;
+  }[];
+  destacado: boolean;
+  fechaPublicado: string;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "marcas".
+ */
+export interface Marca {
+  id: number;
+  /**
+   * Código de negocio — no editable tras crear
+   */
+  codigo: string;
+  nombre: string;
+  /**
+   * Seed del logo por código
+   */
+  logoSeed: string;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "searchRangosAnio".
+ */
+export interface SearchRangosAnio {
+  id: number;
+  /**
+   * Mapea a filterVehiculos — no editar
+   */
+  value: string;
+  label: string;
+  anioMin?: number | null;
+  anioMax?: number | null;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "searchRangosPrecio".
+ */
+export interface SearchRangosPrecio {
+  id: number;
+  /**
+   * Mapea a filterVehiculos — no editar
+   */
+  value: string;
+  label: string;
+  precioMin?: number | null;
+  precioMax?: number | null;
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -165,10 +287,31 @@ export interface PayloadKv {
  */
 export interface PayloadLockedDocument {
   id: number;
-  document?: {
-    relationTo: 'users';
-    value: number | User;
-  } | null;
+  document?:
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'vehiculos';
+        value: number | Vehiculo;
+      } | null)
+    | ({
+        relationTo: 'marcas';
+        value: number | Marca;
+      } | null)
+    | ({
+        relationTo: 'searchRangosAnio';
+        value: number | SearchRangosAnio;
+      } | null)
+    | ({
+        relationTo: 'searchRangosPrecio';
+        value: number | SearchRangosPrecio;
+      } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
@@ -234,6 +377,94 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vehiculos_select".
+ */
+export interface VehiculosSelect<T extends boolean = true> {
+  codigo?: T;
+  slug?: T;
+  marca?: T;
+  modelo?: T;
+  anio?: T;
+  precio?: T;
+  kilometraje?: T;
+  transmision?: T;
+  estado?: T;
+  combustible?: T;
+  descripcion?: T;
+  galeria?:
+    | T
+    | {
+        seed?: T;
+        carroceria?: T;
+        color?: T;
+        alt?: T;
+        id?: T;
+      };
+  destacado?: T;
+  fechaPublicado?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "marcas_select".
+ */
+export interface MarcasSelect<T extends boolean = true> {
+  codigo?: T;
+  nombre?: T;
+  logoSeed?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "searchRangosAnio_select".
+ */
+export interface SearchRangosAnioSelect<T extends boolean = true> {
+  value?: T;
+  label?: T;
+  anioMin?: T;
+  anioMax?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "searchRangosPrecio_select".
+ */
+export interface SearchRangosPrecioSelect<T extends boolean = true> {
+  value?: T;
+  label?: T;
+  precioMin?: T;
+  precioMax?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
