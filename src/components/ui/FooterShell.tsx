@@ -2,14 +2,14 @@ import Link from "next/link";
 import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import { Logo } from "@/lib/assets/Logo";
 import { Button } from "@/components/ui/Button";
-import { nav } from "@/content/nav";
-import { site } from "@/content/site";
+import type { Nav, Site } from "@/payload-types";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
 
 /* CMP-09 / SEC-13 — FooterShell. <footer> RSC de 4 columnas (apiladas en mobile).
-   El año del copyright se calcula en el servidor (`new Date().getFullYear()`)
-   para que no haya mismatch de hidratación con el cliente. */
-export function FooterShell() {
+   Recibe nav/site (consultados en el layout RSC). El año del copyright se
+   calcula en el servidor (`new Date().getFullYear()`) para que no haya
+   mismatch de hidratación con el cliente. */
+export function FooterShell({ nav, site }: { nav: Nav; site: Site }) {
   const year = new Date().getFullYear();
   const whatsappUrl = buildWhatsappUrl({
     numero: site.whatsappNumero,

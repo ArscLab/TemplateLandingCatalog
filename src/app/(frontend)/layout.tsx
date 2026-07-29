@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { getPayload } from "payload";
+import config from "@payload-config";
 import { fontSans } from "@/lib/fonts";
 import { themeScript } from "@/lib/theme-script";
 import { siteUrl } from "@/lib/seo";
@@ -29,7 +31,13 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const payload = await getPayload({ config });
+  const [nav, site] = await Promise.all([
+    payload.findGlobal({ slug: "nav" }),
+    payload.findGlobal({ slug: "site" }),
+  ]);
+
   return (
     <html lang="es" suppressHydrationWarning className={fontSans.variable}>
       <head>
@@ -55,9 +63,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Saltar al contenido
         </a>
-        <NavShell />
+        <NavShell nav={nav} site={site} />
         <main id="main">{children}</main>
-        <FooterShell />
+        <FooterShell nav={nav} site={site} />
       </body>
     </html>
   );

@@ -3,12 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import {
-  quickSearchLabels,
-  quickSearchAnioRangos,
-  quickSearchPrecioRangos,
-} from "@/content/hero";
-import { marcas } from "@/content/marcas";
+import type { Hero, Marca, SearchRangosAnio, SearchRangosPrecio } from "@/payload-types";
 import { Button } from "@/components/ui/Button";
 import { trackEvent } from "@/lib/analytics";
 
@@ -17,12 +12,21 @@ const selectClasses =
 
 const labelClasses = "text-xs font-medium text-muted-foreground";
 
+type QuickSearchProps = {
+  labels: Hero["quickSearch"];
+  anioRangos: SearchRangosAnio[];
+  precioRangos: SearchRangosPrecio[];
+  marcas: Marca[];
+};
+
 /* CMP-14 — QuickSearch. Buscador funcional del Hero: 3 selects (Marca, rango de
    Año, rango de Precio) + botón. Al enviar (click o Enter) construye la query
    del catálogo (marca, anioMin/anioMax, precioMin/precioMax), dispara el evento
    search_submit y navega con router.push. Permite enviar vacío ("ver todo").
-   Cada control cubre sus 4 estados (hover/focus-visible/active/disabled). */
-export function QuickSearch() {
+   Cada control cubre sus 4 estados (hover/focus-visible/active/disabled).
+   `marcas[].codigo` es la clave de negocio (1:1 con el antiguo `content/marcas`
+   `id`), así que el valor del select sigue matcheando `filterVehiculos`. */
+export function QuickSearch({ labels, anioRangos, precioRangos, marcas }: QuickSearchProps) {
   const router = useRouter();
   const uid = useId();
   const marcaId = `${uid}-marca`;
@@ -39,14 +43,14 @@ export function QuickSearch() {
     const params = new URLSearchParams();
     if (marca) params.set("marca", marca);
 
-    const anioRango = quickSearchAnioRangos.find((r) => r.value === anio);
-    if (anioRango?.anioMin !== undefined) params.set("anioMin", String(anioRango.anioMin));
-    if (anioRango?.anioMax !== undefined) params.set("anioMax", String(anioRango.anioMax));
+    const anioRango = anioRangos.find((r) => r.value === anio);
+    if (anioRango?.anioMin != null) params.set("anioMin", String(anioRango.anioMin));
+    if (anioRango?.anioMax != null) params.set("anioMax", String(anioRango.anioMax));
 
-    const precioRango = quickSearchPrecioRangos.find((r) => r.value === precio);
-    if (precioRango?.precioMin !== undefined)
+    const precioRango = precioRangos.find((r) => r.value === precio);
+    if (precioRango?.precioMin != null)
       params.set("precioMin", String(precioRango.precioMin));
-    if (precioRango?.precioMax !== undefined)
+    if (precioRango?.precioMax != null)
       params.set("precioMax", String(precioRango.precioMax));
 
     trackEvent("search_submit", {
@@ -62,12 +66,12 @@ export function QuickSearch() {
   return (
     <form
       onSubmit={handleSubmit}
-      aria-label={quickSearchLabels.boton}
+      aria-label={labels.boton}
       className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-card/80 p-4 backdrop-blur sm:flex sm:items-end sm:gap-3"
     >
       <div className="col-span-2 flex flex-col gap-1.5 sm:flex-1">
         <label htmlFor={marcaId} className={labelClasses}>
-          {quickSearchLabels.marca}
+          {labels.marca}
         </label>
         <select
           id={marcaId}
@@ -75,9 +79,9 @@ export function QuickSearch() {
           onChange={(e) => setMarca(e.target.value)}
           className={selectClasses}
         >
-          <option value="">{quickSearchLabels.marcaPlaceholder}</option>
+          <option value="">{labels.marcaPlaceholder}</option>
           {marcas.map((m) => (
-            <option key={m.id} value={m.id}>
+            <option key={m.id} value={m.codigo}>
               {m.nombre}
             </option>
           ))}
@@ -86,7 +90,7 @@ export function QuickSearch() {
 
       <div className="flex flex-col gap-1.5 sm:flex-1">
         <label htmlFor={anioId} className={labelClasses}>
-          {quickSearchLabels.anio}
+          {labels.anio}
         </label>
         <select
           id={anioId}
@@ -94,8 +98,8 @@ export function QuickSearch() {
           onChange={(e) => setAnio(e.target.value)}
           className={selectClasses}
         >
-          <option value="">{quickSearchLabels.anioPlaceholder}</option>
-          {quickSearchAnioRangos.map((r) => (
+          <option value="">{labels.anioPlaceholder}</option>
+          {anioRangos.map((r) => (
             <option key={r.value} value={r.value}>
               {r.label}
             </option>
@@ -105,7 +109,7 @@ export function QuickSearch() {
 
       <div className="flex flex-col gap-1.5 sm:flex-1">
         <label htmlFor={precioId} className={labelClasses}>
-          {quickSearchLabels.precio}
+          {labels.precio}
         </label>
         <select
           id={precioId}
@@ -113,8 +117,8 @@ export function QuickSearch() {
           onChange={(e) => setPrecio(e.target.value)}
           className={selectClasses}
         >
-          <option value="">{quickSearchLabels.precioPlaceholder}</option>
-          {quickSearchPrecioRangos.map((r) => (
+          <option value="">{labels.precioPlaceholder}</option>
+          {precioRangos.map((r) => (
             <option key={r.value} value={r.value}>
               {r.label}
             </option>
@@ -124,7 +128,7 @@ export function QuickSearch() {
 
       <Button type="submit" size="lg" className="col-span-2 sm:col-span-1 sm:w-auto">
         <Search className="h-5 w-5" aria-hidden="true" />
-        {quickSearchLabels.boton}
+        {labels.boton}
       </Button>
     </form>
   );

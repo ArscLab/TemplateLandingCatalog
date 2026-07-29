@@ -1,13 +1,27 @@
 import Link from "next/link";
-import { hero } from "@/content/hero";
-import { announcement } from "@/content/announcement";
-import { getVehiculoBySlug } from "@/lib/vehiculos";
+import type {
+  Announcement,
+  Hero as HeroGlobal,
+  Marca,
+  SearchRangosAnio,
+  SearchRangosPrecio,
+  Vehiculo,
+} from "@/payload-types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { VehicleRender } from "@/lib/assets/VehicleRender";
 import { HeroAtmosphere } from "@/lib/assets/HeroAtmosphere";
 import { QuickSearch } from "@/components/ui/QuickSearch";
 import { Reveal } from "@/components/blocks/Reveal";
+
+type HeroProps = {
+  hero: HeroGlobal;
+  announcement: Announcement;
+  vehiculoDestacado: Vehiculo;
+  anioRangos: SearchRangosAnio[];
+  precioRangos: SearchRangosPrecio[];
+  marcas: Marca[];
+};
 
 /* SEC-01 — Hero (skin final). VehicleRender destacado grande sobre
    HeroAtmosphere; H1 display fluido; QuickSearch funcional (CMP-14) que navega
@@ -16,9 +30,8 @@ import { Reveal } from "@/components/blocks/Reveal";
    hidratación de Framer. Above-the-fold a 1440×900: badge + H1 + subheadline + CTAs +
    los 3 campos del buscador quedan visibles sin scroll; el render puede
    recortarse. Mobile: apilado. md+: 58/42 con el render a la derecha. */
-export function Hero() {
-  const destacado = getVehiculoBySlug(hero.vehiculoDestacadoSlug);
-  const media = destacado?.galeria[0];
+export function Hero({ hero, announcement, vehiculoDestacado, anioRangos, precioRangos, marcas }: HeroProps) {
+  const media = vehiculoDestacado.galeria[0];
   // TXT-001 — badge desde announcement si está activo; si no, el del hero.
   const badgeTexto = announcement.activo ? announcement.texto : hero.badge;
 
@@ -44,7 +57,12 @@ export function Hero() {
             </Button>
           </div>
 
-          <QuickSearch />
+          <QuickSearch
+            labels={hero.quickSearch}
+            anioRangos={anioRangos}
+            precioRangos={precioRangos}
+            marcas={marcas}
+          />
         </Reveal>
 
         <Reveal eager className="md:col-span-5">

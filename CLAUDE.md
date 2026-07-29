@@ -18,6 +18,38 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 028 completo — Migración grupo A: layout + globals de home (nav/announcement/site, Hero, TrustBar, QuickSearch).**
+Primer grupo de bloques migrado de `src/content` a Payload vía Local API. `(frontend)/layout.tsx` es ahora
+`async` y resuelve `findGlobal('nav')` + `findGlobal('site')`, pasándolos como props a `NavShell`/`FooterShell`
+(que dejaron de importar `nav`/`site` de `src/content` y ahora los reciben tipados con `payload-types`). Home
+`page.tsx` es `async` y resuelve `findGlobal('hero')`, `findGlobal('announcement')`, `findGlobal('trustBar')` y
+`find` de `searchRangosAnio`/`searchRangosPrecio`/`marcas` (todos `sort:'order'`), pasando todo como props a
+`Hero`/`TrustBar`. `Hero.tsx` y `TrustBar.tsx` dejaron de importar valores de `content/hero`, `content/announcement`
+y `content/stats`; `QuickSearch.tsx` (hoja `'use client'`) recibe `labels`/`anioRangos`/`precioRangos`/`marcas` como
+props en vez de importarlos — cero `getPayload` en componentes hoja. `hero.vehiculoDestacado` llega poblado como
+objeto `Vehiculo` completo por la relación (depth por defecto de Payload, sin `findByID` adicional necesario en la
+práctica, aunque el código mantiene el fallback `typeof === 'object'` por robustez). El select de Marca en
+QuickSearch usa `m.codigo` (no `m.id` numérico de Payload) como `value` — es la clave de negocio 1:1 con el antiguo
+`content/marcas` `id` (p.ej. `"toyota"`), así que sigue matcheando `filterVehiculos` de `/vehiculos` (aún no
+migrado, prompts 08-11).
+**Divergencia registrada vs. el esqueleto del CDD:** `announcement` se consulta en `page.tsx` (no en `layout.tsx`
+como sugiere la fila del CDD/`migration-map.json`) porque Next.js `layout.tsx` envuelve `children` ya renderizado
+y no puede inyectarle props — el único RSC con acceso real a `Hero` (su único consumidor) es la `page.tsx` de home.
+`layout.tsx` solo resuelve `nav`/`site` (consumidos directamente por `NavShell`/`FooterShell`, que sí renderiza).
+`export const metadata` de `layout.tsx` y `page.tsx` (title/description/OG) siguen importando de `content/site`
+sin cambios — la migración de metadata/SEO es un ítem separado en `migration-map.json` (sitemap/opengraph-image/
+`generateMetadata`), fuera del alcance de este paso.
+**Verificado:** `npm run seed` idempotente sin cambios; home renderizada contra Postgres muestra headline/badge/
+quicksearch/trustbar/nav/footer con los valores sembrados (verificado por `curl` + grep del HTML servido);
+`npm run test:e2e:smoke` 60/60 verde; specs completos de `hero.spec.ts`/`shell.spec.ts`/`content-sections.spec.ts`
+(incluye screenshots 3 breakpoints × 2 temas) 14/14 verde, capturas inspeccionadas visualmente sin diferencia
+contra el diseño aprobado (`shots/*.png` no está trackeado en git — el detector de regresión es la suite Playwright,
+no un diff de archivos). `typecheck` 0, `lint` 0, `check:content` 124/135 (sin cambios — el script sigue apuntando
+a fixtures, no al render de Payload, per lo previsto), `check:tokens` OK (8/8 reglas). Cero `fetch('/api')` nuevo;
+grep confirma que `Hero.tsx`/`TrustBar.tsx`/`QuickSearch.tsx`/`page.tsx` (home) ya no importan valores de
+`src/content` (solo `layout.tsx`/`page.tsx` conservan el import de metadata, documentado arriba).
+**Graphify:** 846 nodos · 981 aristas · 99 comunidades.
+
 **Paso 027 completo — Seeds 1:1 idempotentes desde `src/content`.**
 `src/seed/index.ts` (comando `npm run seed`, ejecutado con `tsx --env-file=.env`) compila los `export const`
 de `src/content/*` (que se mantienen como fixtures) a Postgres vía Local API (`getPayload({config})`), sin
@@ -53,27 +85,6 @@ Payload se cierra en los prompts 07–11. Resultado: 124/135 strings presentes, 
 **Paso 026 completo — Globals de copy (grupo 2): SectionHeadings, FormCopy, UiLabels, ErrorPages.**
 4 globals nuevos creados en `src/collections/globals/`: `SectionHeadings` (14 campos: encabezados de secciones),
 `FormCopy` (31 campos: labels/placeholders/errores/botones de ambos formularios + página gracias), 
-`UiLabels` (etiquetas de filtros/orden/enums + grupos: filtroLabels/estadoLabels/transmisionLabels + ordenOpciones array),
-`ErrorPages` (4 campos: títulos/textos de páginas 404/error boundary). Registrados en `payload.config.ts` orden final:
-`globals: [Site, Nav, Announcement, Hero, Legal, TrustBar, SectionHeadings, FormCopy, UiLabels, ErrorPages]`.
-**Access:** read=public (todos), update=authenticated. **Admin group:** 'Textos del sitio'. 
-**Estructura:** `ordenOpciones.value` readOnly (mapea a filterVehiculos); FormCopy.graciasTexto textarea; 
-UiLabels groups: filtroLabels{marca,estado,transmision}, estadoLabels{disponible,reservado,vendido}, 
-transmisionLabels{automatica,manual}. Panel completo: 11 colecciones + 10 globals. **Verificado:** `generate:types` OK
-(payload-types.ts con 10 globals + 11 colecciones), typecheck 0, lint 0, smoke 60/60 passed (frontend sin tocar).
-**Graphify:** 838 nodos · 982 aristas · 95 comunidades.
-
-**Paso 025 completo — Globals de contenido (grupo 1): Site, Nav, Announcement, Hero, Legal, TrustBar.**
-6 globals nuevos creados en `src/collections/globals/`: `Site` (config sitio + metas SEO), `Nav` (menú + legales), 
-`Announcement` (barra activo/texto), `Hero` (badge, headlines, CTAs, vehiculoDestacado relationship, quickSearch group), 
-`Legal` (privacidad + terminos groups con cuerpo array), `TrustBar` (items array con valor/sufijo/etiqueta). Registrados 
-en `payload.config.ts` línea `globals: [Site, Nav, Announcement, Hero, Legal, TrustBar]`. **Access:** read=public (todos), 
-update=authenticated. **Admin group:** 'Textos del sitio'. **Validaciones:** `whatsappNumero` /^\d{8,15}$/, `email` regex. 
-**Estructura:** Site.seo group con 10 campos (metas home/catálogo/detalle/gracias/privacidad/terminos); Hero.quickSearch 
-group con 7 campos (labels + placeholders); Legal con 2 groups (privacidad/terminos) cada uno con titulo/actualizado/cuerpo 
-array. `vehiculoDestacado` required, se completará al sembrar. **Verificado:** `generate:types` OK, typecheck 0, lint 0, 
-smoke 60/60 passed. Sin migración de frontend. **Graphify:** 822 nodos · 974 aristas · 99 comunidades.
-
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
