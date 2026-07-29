@@ -1,14 +1,5 @@
 import { Calendar, Car, Gauge, Settings2, type LucideIcon } from "lucide-react";
-import {
-  catalogoFiltroLabels,
-  estadoLabels,
-  specLabelAnio,
-  specLabelKilometraje,
-  specLabelMarca,
-  specLabelTransmision,
-  transmisionLabels,
-  type Vehiculo,
-} from "@/content/vehiculos";
+import type { UiLabel, Vehiculo } from "@/payload-types";
 import { Badge } from "@/components/ui/Badge";
 import { formatKm } from "@/lib/format";
 
@@ -24,27 +15,40 @@ type Fila = {
   tabular?: boolean;
 };
 
+type SpecListLabels = Pick<
+  UiLabel,
+  | "specLabelKilometraje"
+  | "specLabelTransmision"
+  | "specLabelAnio"
+  | "specLabelMarca"
+  | "estadoLabels"
+  | "transmisionLabels"
+  | "filtroLabels"
+>;
+
 export function SpecList({
   vehiculo,
   marcaNombre,
+  labels,
 }: {
-  vehiculo: Vehiculo;
+  vehiculo: Pick<Vehiculo, "kilometraje" | "transmision" | "anio" | "estado">;
   marcaNombre: string;
+  labels: SpecListLabels;
 }) {
   const filas: Fila[] = [
     {
       icon: Gauge,
-      label: specLabelKilometraje,
+      label: labels.specLabelKilometraje,
       value: formatKm(vehiculo.kilometraje),
       tabular: true,
     },
     {
       icon: Settings2,
-      label: specLabelTransmision,
-      value: transmisionLabels[vehiculo.transmision],
+      label: labels.specLabelTransmision,
+      value: labels.transmisionLabels[vehiculo.transmision],
     },
-    { icon: Calendar, label: specLabelAnio, value: String(vehiculo.anio), tabular: true },
-    { icon: Car, label: specLabelMarca, value: marcaNombre },
+    { icon: Calendar, label: labels.specLabelAnio, value: String(vehiculo.anio), tabular: true },
+    { icon: Car, label: labels.specLabelMarca, value: marcaNombre },
   ];
 
   return (
@@ -73,10 +77,10 @@ export function SpecList({
       })}
 
       <div className="flex items-center justify-between gap-3 bg-card p-4 sm:col-span-2">
-        <dt className="text-xs text-muted-foreground">{catalogoFiltroLabels.estado}</dt>
+        <dt className="text-xs text-muted-foreground">{labels.filtroLabels.estado}</dt>
         <dd>
           <Badge variant={vehiculo.estado} className="w-fit">
-            {estadoLabels[vehiculo.estado]}
+            {labels.estadoLabels[vehiculo.estado]}
           </Badge>
         </dd>
       </div>

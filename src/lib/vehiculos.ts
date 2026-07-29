@@ -12,21 +12,6 @@ export function getDestacados(): Vehiculo[] {
   return vehiculos.filter((v) => v.destacado);
 }
 
-export function getRelacionados(v: Vehiculo, n: number = 3): Vehiculo[] {
-  const precioTolerance = v.precio * 0.15;
-  const precioMin = v.precio - precioTolerance;
-  const precioMax = v.precio + precioTolerance;
-
-  const relacionados = vehiculos.filter(
-    (veh) =>
-      veh.id !== v.id &&
-      (veh.marca === v.marca ||
-        (veh.precio >= precioMin && veh.precio <= precioMax))
-  );
-
-  return relacionados.slice(0, n);
-}
-
 export interface FilterParams {
   marca?: string[];
   estado?: string[];
@@ -38,7 +23,22 @@ export interface FilterParams {
   orden?: string;
 }
 
-export function filterVehiculos(params: FilterParams): Vehiculo[] {
+/* Campos mínimos que necesita el filtro/orden — genérico para poder correr
+   tanto sobre `content/vehiculos` (Fase 1) como sobre docs de Payload
+   (`marca` normalizado a `codigo` por el caller), sin duplicar la lógica. */
+type VehiculoFiltrable = {
+  marca: string;
+  estado: string;
+  transmision: string;
+  precio: number;
+  anio: number;
+  kilometraje: number;
+};
+
+export function filterVehiculos<T extends VehiculoFiltrable>(
+  vehiculos: T[],
+  params: FilterParams,
+): T[] {
   let resultado = [...vehiculos];
 
   if (params.marca && params.marca.length > 0) {

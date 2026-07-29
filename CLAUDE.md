@@ -18,6 +18,46 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 031 completo — Migración grupo D: catálogo /vehiculos + /vehiculos/[slug] + Related.**
+Cuarto grupo migrado de `src/content` a Payload vía Local API. `/vehiculos/page.tsx` resuelve en un `Promise.all`:
+`find('vehiculos',{where:{_status:published},sort:'order',limit:1000})`, `findGlobal('uiLabels')`,
+`find('marcas',{sort:'order'})` y `findGlobal('sectionHeadings')` (único origen real de `catalogoTitulo` — NO vive
+en `uiLabels`, a diferencia de lo que sugería el prompt). `/vehiculos/[slug]/page.tsx` resuelve
+`find('vehiculos',{where:{slug,_status:published},limit:1})` + `notFound()` si vacío, luego
+`findGlobal('uiLabels')`/`findGlobal('site')`/`findGlobal('sectionHeadings')`, resuelve `marca` (relación, con el
+mismo fallback `typeof === 'object'` que usa `Hero` para `vehiculoDestacado`) y arma `whatsappUrl` con
+`buildWhatsappUrl` usando `vehiculo.codigo` (NO `vehiculo.id`: el id de Payload es numérico interno, `codigo` es la
+clave de negocio "v-001" que espera el mensaje de WhatsApp — confirmado con `detalle.spec.ts`, que matchea "v-001"/
+"v-008" literal en el href decodificado).
+**`filterVehiculos` (lib/vehiculos.ts):** pasó a genérico `<T extends {marca,estado,transmision,precio,anio,
+kilometraje}>(vehiculos: T[], params)` — misma lógica de filtro/orden, ahora recibe la lista por parámetro en vez
+de leer el fixture global; la page normaliza `marca` (relación Payload) a `codigo` (string) antes de filtrar, para
+que siga matcheando los mismos query params (`?marca=toyota`) que hoy escribe `FeaturedCatalog`/`FilterSidebar`.
+**Related.tsx** dejó de consultar (`getRelacionados`, eliminado de `lib/vehiculos.ts` por quedar sin caller) y pasó
+a ser puramente presentacional (`relacionados: Vehiculo[]`, `titulo: string`); la consulta vive en `[slug]/page.tsx`
+replicando el criterio EXACTO de Fase 1 (misma marca O precio ±15%, excluyendo el vigente) vía `where:{or:[...]}` +
+`sort:'order'` + `limit:3` — el prompt sugería sólo "misma marca", pero eso rompía `detalle.spec.ts` (Corolla sólo
+tiene 1 par de marca — Hilux — el test exige 3 relacionados); verificado que el resultado (Golf, Kicks, Duster) es
+idéntico al que producía `getRelacionados` en Fase 1.
+**`ResultsCount`/`WhatsAppButton`/`SpecList`** perdieron sus imports de `content/vehiculos`: `ResultsCount` recibe
+`texto` ya interpolado (`uiLabels.catalogoContador.replace('{n}', ...)`, resuelto en la page); `WhatsAppButton`
+recibe `ctaWhatsapp`/`ctaVendido`/`whatsappUrl` ya armados; `SpecList` recibe `labels: Pick<UiLabel, specLabel*|
+estadoLabels|transmisionLabels|filtroLabels>`. `VehicleCard` NO se tocó (sigue con el `Pick<content.Vehiculo,…>`
+documentado desde el grupo B: la consumen tanto bloques migrados como no migrados y `estado`/`transmisionLabels`
+siguen siendo su única dependencia de contenido).
+**Decisión (no-regresión, fuera de alcance SEO/Prompt 11):** `generateMetadata`, `generateStaticParams` y el
+`<script type="application/ld+json">` de `[slug]/page.tsx` (además de `sitemap.ts`/`opengraph-image.tsx`, ya
+fuera de alcance) siguen resolviendo con `getVehiculoBySlug`/`getAllSlugs` de `lib/vehiculos.ts` contra
+`content/vehiculos` — mismo criterio ya aplicado a `jsonLdDealer()` en la home (grupo A). El JSON-LD usa el
+`marcaNombre` YA resuelto contra Payload (no requiere el fixture de marcas).
+**Verificado:** catálogo completo (12), `?marca=toyota` (2, Corolla+Hilux), contador interpolado correcto en ambos
+casos; detalle Corolla con specs/badge/WhatsApp (`v-001` en el href) y 3 relacionados (Golf/Kicks/Duster);
+Tucson (vendido) con CTA "Consultar disponibilidad similar" y `v-008` en el href. `catalog.spec.ts` 7/7 +
+`detalle.spec.ts` 7/7 verdes; `npm run test:e2e:smoke` 60/60 verde; `check:content` 124/135 (sin cambios).
+`typecheck` 0, `lint` 0. Grep: cero `fetch('/api')` nuevo; cero import de `content` en las 2 rutas ni en
+`Related.tsx` (sólo `generateMetadata`/JSON-LD, documentado arriba como fuera de alcance).
+**Graphify:** 855 nodos · 977 aristas · 101 comunidades.
+
 **Paso 030 completo — Migración grupo C: ContactCta + ContactForm + TasacionForm + /gracias (solo copy visible).**
 Tercer grupo migrado de `src/content` a Payload vía Local API — únicamente el copy VISIBLE del render; la Server
 Action (`lib/actions/leads.ts`: honeypot, zod, `appendLead`, redirect) no se tocó. Home `page.tsx` agrega al
@@ -53,33 +93,6 @@ de `steps`/`marcas`, que no) y `findGlobal('sectionHeadings')`; todo resuelto en
 como props. `FeaturedCatalog`/`HowItWorks`/`Differentiators`/`Testimonials`/`Faq` dejaron de importar `destacados`/
 `steps`/`features`/`testimonials`/`faq`/títulos de `src/content` — solo `FeaturedCatalog` conserva el import de
 `catalogoChipTodos`/`catalogoChipDisponibles` (labels de los chips "Todos"/"Disponibles": no existen como campo en
-el global `sectionHeadings` ni en ninguna colección, son vocabulario de UI fuera del alcance de este grupo, igual
-que `estadoLabels`/`transmisionLabels` en `VehicleCard.tsx`). El chip por marca usa `m.codigo` (no `m.id` numérico)
-como query param — mismo patrón que QuickSearch (grupo A) para seguir matcheando `filterVehiculos` de `/vehiculos`
-(aún no migrado). `Faq.tsx`: `item.id` es numérico en Payload (antes `"q-01"` string) — se castea a `String(id)`
-para `Accordion` (Radix exige `value: string`); el tipo de colección `Faq` se importa como `FaqItem` para no
-colisionar con el nombre del componente.
-**`VehicleCard.tsx` (compartido, no listado como "bloque" a migrar):** tipa su prop `vehiculo` con
-`Pick<Vehiculo, "slug"|"modelo"|"anio"|"precio"|"kilometraje"|"transmision"|"estado"|"galeria">` en vez del
-`Vehiculo` completo de `content/vehiculos` — es consumido tanto por `FeaturedCatalog` (ya en Payload) como por
-`/vehiculos` y `Related.tsx` (detalle, aún sin migrar, siguen pasando el `Vehiculo` de `content/`); el único campo
-que difiere de forma incompatible entre ambas fuentes es `marca` (string vs. relación poblada `number | Marca`),
-que la card ni siquiera renderiza, así que el `Pick` es estructuralmente compatible con ambos sin tocar las rutas
-fuera de alcance.
-**Verificado:** `npm run seed` idempotente (exit 0, sin errores); home renderizada contra Postgres muestra las 5
-secciones con datos reales (verificado por `curl` + grep del HTML servido: títulos, ítems, chips por `codigo` de
-marca); `npm run test:e2e:smoke` 60/60 verde; `featured.spec.ts` + `content-sections.spec.ts` 12/12 verde (incluye
-screenshots 3 breakpoints × 2 temas — el detector de regresión, ya que `shots/` no está trackeado en git).
-`typecheck` 0, `lint` 0, `check:content` 124/135 (sin cambios), `check:tokens` OK (8/8). Cero `fetch('/api')` nuevo;
-grep confirma que los 5 bloques ya no importan `destacados`/`steps`/`features`/`testimonials`/`faq`/títulos de
-`src/content` (solo el chip label documentado arriba).
-**Graphify:** 851 nodos · 986 aristas · 98 comunidades.
-
-**Paso 028 completo — Migración grupo A: layout + globals de home (nav/announcement/site, Hero, TrustBar, QuickSearch).**
-Primer grupo de bloques migrado de `src/content` a Payload vía Local API. `(frontend)/layout.tsx` es ahora
-`async` y resuelve `findGlobal('nav')` + `findGlobal('site')`, pasándolos como props a `NavShell`/`FooterShell`
-(que dejaron de importar `nav`/`site` de `src/content` y ahora los reciben tipados con `payload-types`). Home
-`page.tsx` es `async` y resuelve `findGlobal('hero')`, `findGlobal('announcement')`, `findGlobal('trustBar')` y
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 

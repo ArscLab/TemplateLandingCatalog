@@ -3,22 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
-import { detalleCtaVendido, detalleCtaWhatsapp, type Vehiculo } from "@/content/vehiculos";
-import { site } from "@/content/site";
-import { buildWhatsappUrl } from "@/lib/whatsapp";
+import type { Vehiculo } from "@/payload-types";
 import { trackEvent } from "@/lib/analytics";
 import { Button } from "@/components/ui/Button";
 
-/* CMP-17 — WhatsAppButton. Arma el enlace wa.me con el mensaje base (TXT-097)
-   sustituyendo {modelo} y {id}, y dispara `whatsapp_vehiculo_click` con el
-   origen (inline|flotante). Renderiza dos variantes coordinadas:
+type WhatsAppButtonProps = {
+  vehiculo: Pick<Vehiculo, "codigo" | "modelo" | "anio" | "estado">;
+  ctaWhatsapp: string;
+  ctaVendido: string;
+  whatsappUrl: string;
+};
+
+/* CMP-17 — WhatsAppButton. El enlace wa.me (TXT-097, {modelo}/{id} ya
+   interpolados) llega armado por la page RSC (uiLabels/site vía Payload); acá
+   sólo se decide el label según el estado y se dispara `whatsapp_vehiculo_click`
+   con el origen (inline|flotante). Renderiza dos variantes coordinadas:
    - inline: el CTA principal dentro de la ficha (SEC-11).
    - flotante: un botón fixed (z-flotante) que aparece cuando el inline SALE del
      viewport (IntersectionObserver), con pulso ANM-07 (scale loop suave); bajo
      prefers-reduced-motion no pulsa.
    Vendido → el texto cambia a TXT-099 pero SIGUE enlazando a WhatsApp con el
    contexto del vehículo. Además, al montar dispara `vehiculo_view`. */
-export function WhatsAppButton({ vehiculo }: { vehiculo: Vehiculo }) {
+export function WhatsAppButton({ vehiculo, ctaWhatsapp, ctaVendido, whatsappUrl }: WhatsAppButtonProps) {
   const inlineRef = useRef<HTMLAnchorElement>(null);
   const [showFloating, setShowFloating] = useState(false);
   const reduced = useReducedMotion() ?? false;
@@ -27,19 +33,14 @@ export function WhatsAppButton({ vehiculo }: { vehiculo: Vehiculo }) {
   const enterY = reduced ? 0 : 16;
 
   const vendido = vehiculo.estado === "vendido";
-  const label = vendido ? detalleCtaVendido : detalleCtaWhatsapp;
-  const url = buildWhatsappUrl({
-    numero: site.whatsappNumero,
-    mensajeBase: site.whatsappMensajeBase,
-    modelo: vehiculo.modelo,
-    id: vehiculo.id,
-  });
+  const label = vendido ? ctaVendido : ctaWhatsapp;
+  const url = whatsappUrl;
   const ariaLabel = `${label} — ${vehiculo.modelo} ${vehiculo.anio}`;
 
   // vehiculo_view al entrar al detalle (mount del leaf cliente siempre presente).
   useEffect(() => {
-    trackEvent("vehiculo_view", { vehiculoId: vehiculo.id, modelo: vehiculo.modelo });
-  }, [vehiculo.id, vehiculo.modelo]);
+    trackEvent("vehiculo_view", { vehiculoId: vehiculo.codigo, modelo: vehiculo.modelo });
+  }, [vehiculo.codigo, vehiculo.modelo]);
 
   // El flotante aparece cuando el inline deja de estar en viewport.
   useEffect(() => {
@@ -55,7 +56,7 @@ export function WhatsAppButton({ vehiculo }: { vehiculo: Vehiculo }) {
 
   function handleClick(origen: "inline" | "flotante") {
     trackEvent("whatsapp_vehiculo_click", {
-      vehiculoId: vehiculo.id,
+      vehiculoId: vehiculo.codigo,
       modelo: vehiculo.modelo,
       origen,
     });
