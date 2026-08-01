@@ -18,6 +18,11 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 036 completo — QA gate del CMS (Chromium): E2E CMS + leads-admin + draft/published, axe, validadores.**
+Toda la batería verde: `test:e2e:cms` 5/5 (`e2e/cms.spec.ts` login→editar hero en el panel→publicar→reflejar en `/`→revertir + 2 @smoke draft/published; `e2e/leads-admin.spec.ts` ContactForm→lead visible con status:nuevo + Exportar CSV descarga con filas), `test:a11y` 27/27, `check:content` OK (124/135, 11 PENDING justificados), `check:tokens` OK, `test:e2e:smoke` 62/62 (antes 60: los 2 @smoke de `cms.spec.ts` suman, no es regresión). Validadores: 0 `fetch('/api')` en RSC, `getPayload` Local API en todas las páginas RSC, mutación solo por Server Action (`src/lib/actions/leads.ts`), 0 secretos `NEXT_PUBLIC_`. lint 0 · typecheck 0.
+**Flake de contención resuelto en el producto, no en el test.** Bajo `next dev` con 2 workers, la 1ª navegación autenticada de un worker rebotaba a `/admin/login` mientras el otro worker compilaba rutas admin en frío (el snapshot del fallo mostraba el form de login). Dos arreglos: (1) `loginAdmin` (`e2e/helpers.ts`) ahora **confirma sesión positivamente** — tras salir de `/login` espera que `#field-email` quede en `count 0` y que la URL no sea `/admin/login`; si rebota, reintenta (elimina el "return espurio"); (2) `test:e2e:cms` corre con `--workers=1` (mismo criterio que el gate cross-engine del §config de `playwright.config.ts`: correr compilaciones admin en frío en paralelo contra un solo `next dev` satura → serial = determinista; ningún assert se aflojó). El 1er `toHaveValue(headlineOriginal)` de `cms.spec.ts` usa `timeout:20_000` (igual que leads-admin) por el 1er compile de la vista del global — el valor esperado NO cambia.
+**Drift de datos corregido (precondición "base sembrada").** El registro id 13 tenía slug `chevrolet-cruze-2025` (codigo `v-012`, marca_id NULL) en lugar del contrato `src/content/vehiculos.ts` → `chevrolet-cruze-2020`; rompía `e2e/seo.spec.ts` (sitemap exige todos los `SLUGS_TODOS`). El `upsert`-by-slug del seed NO reconciliaba (slug distinto → intentaba CREATE → choque UNIQUE en `codigo v-012`); `seed --fresh` dejaba vehiculos intactos (su delete no limpia la tabla de versiones). Fix: borrar el registro drifteado vía Local API + `npm run seed` normal → recrea `chevrolet-cruze-2020`. DB alineada: 12 vehiculos (12 published), 8 marcas (= contenido), FK marca válidas.
+
 **Paso 035 completo — Admin UX: roles/access, agrupación, vista de leads + export CSV.**
 La matriz §1.12, `admin.group` y `defaultColumns` YA venían aplicados de pasos previos (07–13); este paso
 cerró lo que faltaba. Se añadió el helper reutilizable `selfOrAdmin` en `src/collections/access.ts`
@@ -44,35 +49,6 @@ true`** impide pasar `where: undefined` a `find` → se usa spread condicional `
 **Verificación:** `scripts/verify-roles-csv.ts` (Local API con `overrideAccess:false` + `user` simulado) prueba
 que editor NO borra vehiculos/leads, sí edita contenido/leads/su-perfil, NO edita otros perfiles ni crea users, y
 que admin borra todo; + escaping CSV. El endpoint HTTP se probó con curl: 403 sin sesión, 200 con cookie,
-`Content-Disposition: attachment`, y el filtro `?where[formType][equals]=tasacion` devolvió solo tasación.
-
-**Paso 032 completo — Migración grupo E: legales + not-found + sitemap + OG raíz + metadata.**
-Quinto grupo migrado. `/privacidad` y `/terminos` resuelven `findGlobal('legal')`; `legal.privacidad.cuerpo`/
-`legal.terminos.cuerpo` son ahora `{parrafo}[]` (antes `string[]`) — el `.map` renderiza `item.parrafo` con
-`key={item.id ?? i}`. `not-found.tsx` (RSC — Next lo trata como server pese a no llevar `'use client'`) resuelve
-`findGlobal('errorPages')`. `sitemap.ts` resuelve `find('vehiculos',{where:{_status:published},sort:'order',
-limit:1000})`; sigue usando `siteUrl` (`lib/seo.ts`, lee `NEXT_PUBLIC_SITE_URL` — pública, no secreto) como base,
-no el `NEXT_PUBLIC_SERVER_URL` que sugería el prompt (esa var no existe en este proyecto). `opengraph-image.tsx`
-(raíz) resuelve `findGlobal('site')` y usa `site.nombre`/`site.seo.ogClaim`/`site.direccion` en el render; el
-export `alt` NO puede ser async (Next lo lee estáticamente) así que queda como literal documentado (excepción,
-ver abajo). `generateMetadata` de home/catálogo/gracias/privacidad/términos pasó de `export const metadata`
-(objeto estático) a función async con `findGlobal('site')` + `site.seo.meta*`.
-**Trampa detectada en detalle (`[slug]/page.tsx`):** el prompt sugería `.replace('{km}', formatKm(v.kilometraje))`
-para `metaDetalleDescripcion`, pero el patrón sembrado ya trae `" km"` pegado al token (`"{km} km, {transmision}"`,
-idéntico a la plantilla de Fase 1) — usar `formatKm` (que también agrega `" km"`) duplicaba el sufijo
-(`"42,000 km km"`). Se usa `new Intl.NumberFormat("es-MX").format(kilometraje)` (sin unidad) para el reemplazo,
-igual que hacía la función de Fase 1; verificado contra `e2e/seo.spec.ts` ("Corolla XEI 2021, 42,000 km,
-Automática...").
-**Decisión de alcance (`[slug]/page.tsx`):** el prompt 11 sólo enumera `generateMetadata` del detalle (migrado a
-Payload: `find('vehiculos',{slug,_status:published})` + `findGlobal('site')`/`findGlobal('uiLabels')` para
-`transmisionLabels`). `generateStaticParams` y el `<script type="application/ld+json">` (JSON-LD Vehicle) NO están
-en el OBJETIVO/CONSULTAS LITERALES de este prompt y siguen leyendo `getVehiculoBySlug`/`getAllSlugs` de
-`lib/vehiculos.ts` contra `content/vehiculos` (fixture) — igual que `vehiculos/[slug]/opengraph-image.tsx`
-(NO migrado: el prompt da una única consulta genérica de `opengraph-image.tsx`, que se interpretó como la raíz).
-`getAllVehiculos` (lib/vehiculos.ts) se eliminó por quedar sin caller (era sólo de `sitemap.ts`), mismo criterio
-que `getRelacionados` en el grupo D.
-**Excepción `error.tsx` (§4.6 CDD, permanente):** es `'use client'` (boundary de error, exigido por Next) y no
-puede llamar `getPayload`. Sus 2 strings (`errorBoundaryTexto`, `volverAlInicio`) siguen en `src/content/errors.ts`
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -215,6 +191,7 @@ puede llamar `getPayload`. Sus 2 strings (`errorBoundaryTexto`, `volverAlInicio`
 - `e2e/helpers.ts`
 - `e2e/hero.spec.ts`
 - `e2e/home.spec.ts`
+- `e2e/leads-admin.spec.ts`
 - `e2e/motion.spec.ts`
 - `e2e/qa-gate.spec.ts`
 - `e2e/seo.spec.ts`
@@ -239,14 +216,16 @@ puede llamar `getPayload`. Sus 2 strings (`errorBoundaryTexto`, `volverAlInicio`
 - `prompts/007-arnes-de-verificacion-playwright-che.md`
 - `prompts/008-shell-navshell-mobilemenu-footershel.md`
 - `prompts/009-todas-las-secciones-de-home-version.md`
-- `prompts/010-rutas-de-catalogo-y-detalle-version.md`
 - `… (inventario truncado)`
 
 ## Graphify
 
 (sincronizado por el orquestador — no editar a mano)
 
-- Último `graphify . --update --code-only` (paso 035): 874 nodos, 997 aristas, 112 comunidades — 7 archivos de
+- Último `graphify . --update --code-only` (paso 036): 878 nodos, 1004 aristas, 111 comunidades — 3 archivos de
+  código re-extraídos (`e2e/helpers.ts` +`loginAdmin` con confirmación de sesión, `e2e/cms.spec.ts`,
+  `package.json` +`test:e2e:cms --workers=1`), 157 en caché.
+- `graphify . --update --code-only` (paso 035): 874 nodos, 997 aristas, 112 comunidades — 7 archivos de
   código re-extraídos (`src/collections/access.ts` +`selfOrAdmin`, `Users.ts`, `Leads.ts` +endpoint/CSV,
   `src/lib/leadsCsv.ts`, `src/components/admin/ExportLeadsButton.tsx`, `scripts/verify-roles-csv.ts`,
   `importMap.js`), 152 en caché.

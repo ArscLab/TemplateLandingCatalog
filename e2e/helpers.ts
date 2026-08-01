@@ -102,6 +102,57 @@ export async function shot(
 }
 
 /**
+ * Loguea en el panel de Payload (`/admin`) con las credenciales del admin
+ * sembrado (`PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD`, cargadas por
+ * `playwright.config.ts`). Los campos del login de Payload 3.x son `#field-email`
+ * y `#field-password`; el submit es el único `button[type=submit]` de la página.
+ *
+ * Idempotente: si el context ya tiene sesión (`payload-token`), `/admin/login`
+ * redirige al dashboard y no hay form → se salta el login. Espera a que el
+ * campo email se desmonte (dashboard cargado) antes de devolver.
+ */
+export async function loginAdmin(page: Page) {
+  // El form de login es un client component. Si se envía ANTES de que React
+  // monte el onSubmit, el click dispara un submit NATIVO que recarga el login
+  // sin autenticar. Bajo contención (dev compilando varias rutas) `networkidle`
+  // no garantiza la hidratación, así que reintentamos: cada intento re-navega a
+  // un login limpio y le da otra chance a la hidratación.
+  for (let intento = 1; intento <= 3; intento++) {
+    await page.goto("/admin/login");
+
+    const emailField = page.locator("#field-email");
+    // Ya hay sesión: /admin/login redirige al dashboard, no hay form.
+    if ((await emailField.count()) === 0 && !page.url().includes("/admin/login")) {
+      return;
+    }
+
+    await emailField.fill(process.env.PAYLOAD_ADMIN_EMAIL!);
+    await page.fill("#field-password", process.env.PAYLOAD_ADMIN_PASSWORD!);
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.locator('form button[type="submit"]').first().click();
+
+    try {
+      // Login OK ⇒ Payload navega al dashboard (fuera de /login).
+      await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 10_000 });
+      // Confirmación POSITIVA de sesión: en el panel autenticado el form de
+      // login no existe. Salir de /login no alcanza: bajo contención (2 workers
+      // compilando /admin en paralelo con `next dev`) la navegación post-login
+      // puede resolver antes de que la cookie `payload-token` se comprometa, y
+      // la primera ruta protegida rebota a /admin/login. Verificamos que el
+      // campo email quedó desmontado y que NO reaparece antes de dar por buena
+      // la sesión; si rebota, el catch reintenta con un login limpio.
+      await expect(page.locator("#field-email")).toHaveCount(0, { timeout: 10_000 });
+      await page.waitForLoadState("networkidle").catch(() => {});
+      if (page.url().includes("/admin/login")) throw new Error("rebote a /admin/login");
+      return;
+    } catch {
+      // Submit nativo (form sin hidratar) o rebote a login: reintentar.
+    }
+  }
+  throw new Error("loginAdmin: no se pudo iniciar sesión tras 3 intentos");
+}
+
+/**
  * Corre axe-core y falla ante cualquier violación seria o crítica.
  * Excluye las páginas de desarrollo (`_dev/`): el objetivo real es el sitio.
  */

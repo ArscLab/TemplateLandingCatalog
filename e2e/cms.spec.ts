@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { getPayload, type Payload } from "payload";
 import config from "@payload-config";
+import { loginAdmin } from "./helpers";
 
 /**
  * Revalidación (ISR + on-demand) y draft/published — paso 13.
@@ -91,5 +92,61 @@ test.describe("CMS — draft/published y revalidación", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: headlineNuevo })).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: headlineOriginal })).toBeVisible();
+  });
+
+  test("login admin → editar hero.headline en el panel → publicar → reflejar en '/' → revertir", async ({
+    page,
+  }) => {
+    // Guarda de seguridad: siempre restauramos el headline original vía Local API,
+    // aunque el flujo del panel falle a mitad de camino.
+    const heroAntes = await payload.findGlobal({ slug: "hero" });
+    const headlineOriginal = heroAntes.headline;
+    const headlineNuevo = `QA HEADLINE ${Date.now()}`;
+
+    try {
+      await loginAdmin(page);
+      await page.goto("/admin/globals/hero");
+
+      const headlineInput = page.locator("#field-headline");
+      // Timeout holgado (igual que leads-admin.spec.ts): la vista del global es
+      // client-side y su primer compile bajo `next dev` puede tardar; el assert
+      // no se afloja (el valor sigue siendo el original), sólo se le da margen.
+      await expect(headlineInput).toHaveValue(headlineOriginal, { timeout: 20_000 });
+      await headlineInput.fill(headlineNuevo);
+
+      // El global `hero` no tiene drafts → el botón es "Guardar cambios" (es).
+      // Aceptamos también "Publicar" por si una versión futura habilita drafts.
+      await page
+        .getByRole("button", { name: /Guardar cambios|Publicar cambios|Publicar|Guardar/i })
+        .first()
+        .click();
+      // Toast de confirmación de Payload ("Actualizado con éxito" / "guardado").
+      await expect(page.getByText(/con éxito|actualizad|guardad/i).first()).toBeVisible();
+
+      // Reflejo en el sitio público tras la revalidación on-demand del afterChange.
+      await page.goto("/");
+      await expect(
+        page.getByRole("heading", { level: 1, name: headlineNuevo }),
+      ).toBeVisible();
+
+      // Revertir por el mismo panel (no por Local API): cierra el ciclo completo.
+      await page.goto("/admin/globals/hero");
+      await page.locator("#field-headline").fill(headlineOriginal);
+      await page
+        .getByRole("button", { name: /Guardar cambios|Publicar cambios|Publicar|Guardar/i })
+        .first()
+        .click();
+      await expect(page.getByText(/con éxito|actualizad|guardad/i).first()).toBeVisible();
+
+      await page.goto("/");
+      await expect(
+        page.getByRole("heading", { level: 1, name: headlineOriginal }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: headlineNuevo }),
+      ).toHaveCount(0);
+    } finally {
+      await payload.updateGlobal({ slug: "hero", data: { headline: headlineOriginal } });
+    }
   });
 });
