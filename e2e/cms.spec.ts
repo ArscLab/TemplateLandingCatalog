@@ -1,7 +1,31 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { getPayload, type Payload } from "payload";
 import config from "@payload-config";
 import { loginAdmin } from "./helpers";
+
+/**
+ * Verifica el reflejo de un headline en `/` con RECARGA por reintento. Bajo el
+ * Docker de producción `/` es estático con ISR (revalidate=300); tras un
+ * `revalidatePath('/')` on-demand la PRIMERA request puede aún servir el HTML
+ * viejo (stale-while-revalidate) y recién la siguiente trae el fresco. Un solo
+ * `goto` re-consulta un DOM ya fijo y no absorbe esa consistencia eventual; por
+ * eso re-navegamos hasta que el reflejo se asienta. NO afloja el assert: el
+ * estado final exigido es idéntico (headline visible / el otro ausente).
+ */
+async function esperarHeadlineEnHome(
+  page: Page,
+  { visible, ausente }: { visible: string; ausente?: string },
+) {
+  await expect(async () => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: visible })).toBeVisible({
+      timeout: 2_000,
+    });
+    if (ausente) {
+      await expect(page.getByRole("heading", { level: 1, name: ausente })).toHaveCount(0);
+    }
+  }).toPass({ timeout: 15_000 });
+}
 
 /**
  * Revalidación (ISR + on-demand) y draft/published — paso 13.
@@ -74,24 +98,44 @@ test.describe("CMS — draft/published y revalidación", () => {
     }
   });
 
-  test("@smoke editar hero.headline y publicar refleja '/'; revertido queda igual", async ({
+  test("@smoke editar hero.headline vía API del panel refleja '/'; revertido queda igual", async ({
     page,
   }) => {
+    // Contra el Docker de PRODUCCIÓN, `/` es estático con ISR (revalidate=300) y
+    // sólo se revalida on-demand DENTRO del proceso de la app: el hook
+    // afterChange de `hero` llama a `revalidatePath('/')`. Una mutación por Local
+    // API desde el proceso de Playwright NO revalida el caché del contenedor
+    // (revalidatePath tira "static generation store missing" fuera de una
+    // request de Next y se ignora — ver src/lib/revalidation.ts). Por eso el
+    // edit programático va por la REST API del panel (autenticada) → corre en el
+    // proceso de la app → revalida `/` de verdad. Los asserts no cambian; sólo el
+    // mecanismo de mutación (bajo `next dev`, sin caché, la Local API bastaba).
     const heroAntes = await payload.findGlobal({ slug: "hero" });
     const headlineOriginal = heroAntes.headline;
     const headlineNuevo = `${headlineOriginal} — e2e ${Date.now()}`;
 
+    const login = await page.request.post("/api/users/login", {
+      data: {
+        email: process.env.PAYLOAD_ADMIN_EMAIL,
+        password: process.env.PAYLOAD_ADMIN_PASSWORD,
+      },
+    });
+    expect(login.ok()).toBeTruthy();
+    const { token } = await login.json();
+    const setHeadline = (headline: string) =>
+      page.request.post("/api/globals/hero", {
+        headers: { Authorization: `JWT ${token}` },
+        data: { headline },
+      });
+
     try {
-      await payload.updateGlobal({ slug: "hero", data: { headline: headlineNuevo } });
-      await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1, name: headlineNuevo })).toBeVisible();
+      expect((await setHeadline(headlineNuevo)).ok()).toBeTruthy();
+      await esperarHeadlineEnHome(page, { visible: headlineNuevo });
     } finally {
-      await payload.updateGlobal({ slug: "hero", data: { headline: headlineOriginal } });
+      await setHeadline(headlineOriginal);
     }
 
-    await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: headlineNuevo })).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1, name: headlineOriginal })).toBeVisible();
+    await esperarHeadlineEnHome(page, { visible: headlineOriginal, ausente: headlineNuevo });
   });
 
   test("login admin → editar hero.headline en el panel → publicar → reflejar en '/' → revertir", async ({
@@ -124,10 +168,7 @@ test.describe("CMS — draft/published y revalidación", () => {
       await expect(page.getByText(/con éxito|actualizad|guardad/i).first()).toBeVisible();
 
       // Reflejo en el sitio público tras la revalidación on-demand del afterChange.
-      await page.goto("/");
-      await expect(
-        page.getByRole("heading", { level: 1, name: headlineNuevo }),
-      ).toBeVisible();
+      await esperarHeadlineEnHome(page, { visible: headlineNuevo });
 
       // Revertir por el mismo panel (no por Local API): cierra el ciclo completo.
       await page.goto("/admin/globals/hero");
@@ -138,13 +179,7 @@ test.describe("CMS — draft/published y revalidación", () => {
         .click();
       await expect(page.getByText(/con éxito|actualizad|guardad/i).first()).toBeVisible();
 
-      await page.goto("/");
-      await expect(
-        page.getByRole("heading", { level: 1, name: headlineOriginal }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("heading", { level: 1, name: headlineNuevo }),
-      ).toHaveCount(0);
+      await esperarHeadlineEnHome(page, { visible: headlineOriginal, ausente: headlineNuevo });
     } finally {
       await payload.updateGlobal({ slug: "hero", data: { headline: headlineOriginal } });
     }

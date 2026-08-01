@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { checkA11y, setTheme, shot, BREAKPOINTS } from "./helpers";
+import { checkA11y, setTheme, shot, BREAKPOINTS, soloCapturaChromium } from "./helpers";
 
 /**
  * QA GATE del esqueleto navegable (paso 11). No agrega features: verifica que
@@ -81,6 +81,11 @@ for (const tema of TEMAS) {
 test("@smoke screenshots de /vehiculos y detalle en 3 breakpoints × 2 temas", async ({
   page,
 }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow(); // pesado (reload × bp × tema + capturas); margen de timeout bajo paralelismo
   for (const tema of TEMAS) {
     await page.goto("/vehiculos", { waitUntil: "load" });

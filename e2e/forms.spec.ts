@@ -1,7 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 import { getPayload, type Payload } from "payload";
 import config from "@payload-config";
-import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
+import {
+  expectNoConsoleErrors,
+  setTheme,
+  BREAKPOINTS,
+  soloCapturaChromium,
+  capturaEstable,
+  ocultarHeaderSticky,
+} from "./helpers";
 
 /**
  * FRM-01 (contacto, SEC-08) y FRM-02 (tasación, modal) end-to-end — paso 15,
@@ -166,15 +173,23 @@ test("@smoke FRM-02 tasación válida escribe lead y redirige a /gracias", async
 });
 
 test("screenshots FRM-01 idle/error en 3 breakpoints × 2 temas", async ({ page }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const tema of ["dark", "light"] as const) {
     for (const bp of BREAKPOINTS) {
       await page.setViewportSize({ width: bp.w, height: bp.h });
       await page.goto("/#contacto", { waitUntil: "load" });
       await setTheme(page, tema);
+      // El navbar sticky (backdrop-blur al scrollear + ícono del toggle) se
+      // solapa sobre el tope de la sección y no es determinista; se captura aparte.
+      await ocultarHeaderSticky(page);
 
       const section = page.locator("#contacto");
       await section.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(400);
+      await capturaEstable(page);
       await section.screenshot({ path: `shots/contact-form-idle-${bp.name}-${tema}.png` });
 
       // Estado de error: submit vacío → errores inline.
@@ -182,6 +197,8 @@ test("screenshots FRM-01 idle/error en 3 breakpoints × 2 temas", async ({ page 
       await expect(
         page.getByText("Ingresa tu nombre (mínimo 2 caracteres)."),
       ).toBeVisible();
+      // Los mensajes de error entran con un spring; reduced-motion los fija.
+      await capturaEstable(page);
       await section.screenshot({ path: `shots/contact-form-error-${bp.name}-${tema}.png` });
     }
   }

@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
+import {
+  expectNoConsoleErrors,
+  setTheme,
+  BREAKPOINTS,
+  soloCapturaChromium,
+  capturaEstable,
+} from "./helpers";
 
 /**
  * SEC-10/11/12 — detalle del vehículo (paso 17): Gallery (CMP-16), SpecList
@@ -126,6 +132,11 @@ test("@smoke relacionados: 3 distintos, cada uno enlaza a su detalle", async ({ 
 test("screenshots del detalle (galería, ficha, flotante) en 3 breakpoints × 2 temas", async ({
   page,
 }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   // Screenshots de viewport (fullPage:false) para mantener el test liviano y no
   // saturar los workers paralelos (galería + ficha entran arriba del pliegue).
@@ -137,11 +148,15 @@ test("screenshots del detalle (galería, ficha, flotante) en 3 breakpoints × 2 
       await expect(
         page.getByRole("img", { name: "Foto de Corolla XEI 2021" }).first(),
       ).toBeVisible();
+      await capturaEstable(page);
       await page.screenshot({ path: `shots/detalle-${bp.name}-${tema}.png` });
 
-      // Flotante visible: scroll al fondo.
+      // Flotante visible: scroll al fondo. El CTA flotante entra con un spring;
+      // `capturaEstable` (reduced-motion) lo fija en su estado final antes de la
+      // captura para no atrapar la animación a media opacidad.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await expect(page.getByRole("link", { name: /— Corolla XEI 2021/ })).toHaveCount(2);
+      await capturaEstable(page);
       await page.screenshot({ path: `shots/detalle-flotante-${bp.name}-${tema}.png` });
     }
   }

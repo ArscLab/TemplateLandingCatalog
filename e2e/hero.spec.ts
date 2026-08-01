@@ -1,5 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectNoConsoleErrors, setTheme, shot, BREAKPOINTS } from "./helpers";
+import {
+  expectNoConsoleErrors,
+  setTheme,
+  shot,
+  BREAKPOINTS,
+  soloCapturaChromium,
+  capturaEstable,
+} from "./helpers";
 
 /**
  * SEC-01 — Hero skin final + QuickSearch funcional (paso 12).
@@ -115,6 +122,11 @@ test("@a11y Reveal respeta prefers-reduced-motion (sin traslación)", async ({ p
 });
 
 test("screenshots Hero (above-the-fold) en 3 breakpoints × 2 temas", async ({ page }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   for (const tema of ["dark", "light"] as const) {
     for (const bp of BREAKPOINTS) {
@@ -122,8 +134,8 @@ test("screenshots Hero (above-the-fold) en 3 breakpoints × 2 temas", async ({ p
       await page.goto("/", { waitUntil: "load" });
       await setTheme(page, tema);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      // Deja asentar el spring del reveal antes de capturar el above-the-fold.
-      await page.waitForTimeout(700);
+      // Estado determinista (reduced-motion → reveal en su estado final + settle).
+      await capturaEstable(page);
       await page.screenshot({ path: `shots/hero-${bp.name}-${tema}.png` });
     }
   }

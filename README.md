@@ -90,13 +90,12 @@ src/
 │   └── blocks/               # secciones compuestas (Hero, FeaturedCatalog, Faq, forms…)
 ├── content/                  # CONTENIDO TIPADO (CMS-Ready) — ver contrato abajo
 ├── lib/
-│   ├── actions/leads.ts      # Server Actions FRM-01/02 → data/leads.jsonl
+│   ├── actions/leads.ts      # Server Actions FRM-01/02 → payload.create (colección leads)
 │   ├── assets/               # assets por código (logo, atmósfera, render de vehículo, avatar)
 │   ├── seo.ts · format.ts · motion.ts · utils.ts
 └── ...
 e2e/                          # specs Playwright + helpers
 shots/                        # evidencia visual (secciones × breakpoints × temas)
-data/leads.jsonl              # sink de leads (Fase 1)
 ```
 
 ## Contrato de contenido (`src/content/` = CMS-Ready)

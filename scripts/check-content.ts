@@ -37,26 +37,8 @@ const PENDING: Record<string, string> = {
   "TXT-011": "stats compuesto (valor+sufijo+etiqueta) en SEC-02",
   "TXT-012": "stats compuesto (valor+sufijo+etiqueta) en SEC-02",
   "TXT-013": "stats compuesto (valor+sufijo+etiqueta) en SEC-02",
-  // Formularios FRM-01/FRM-02: placeholders, validaciones, botones (prompt 15).
-  // (labels de una sola palabra —Nombre/Teléfono/Modelo/Año/Kilometraje— ya
-  //  aparecen como texto en los .ts de src/content como nombres de campo o
-  //  valores, así que el método de búsqueda textual del LDD los da por presentes.)
-  "TXT-074": "formularios (prompt 15)",
-  "TXT-076": "formularios (prompt 15)",
-  "TXT-078": "formularios (prompt 15)",
-  "TXT-080": "mensajes de validación (prompt 15)",
-  "TXT-081": "mensajes de validación (prompt 15)",
-  "TXT-082": "mensajes de validación (prompt 15)",
-  "TXT-083": "mensajes de validación (prompt 15)",
-  "TXT-083b": "mensajes de validación (prompt 15)",
-  "TXT-083c": "mensajes de validación (prompt 15)",
-  "TXT-083d": "mensajes de validación (prompt 15)",
-  "TXT-084": "formularios — banner de error (prompt 15)",
-  "TXT-086": "formularios — botón enviando (prompt 15)",
-  "TXT-087": "formularios (prompt 15)",
-  "TXT-088": "formularios (prompt 15)",
-  "TXT-089b": "formularios (prompt 15)",
-  "TXT-089e": "formularios (prompt 15)",
+  // FRM-01/FRM-02 (labels, placeholders, validaciones, botones) YA viven en
+  // src/content/leads.ts desde el prompt 15 → removidos de PENDING (paso 038).
   // Footer compuesto: horarios/dirección viven en site.ts; copyright se compone en render.
   "TXT-104": "footer copyright compuesto con {año} en render (prompt 08)",
   // TXT-110…121 (metadata/OG, prompt 18) ya viven en src/content/site.ts.

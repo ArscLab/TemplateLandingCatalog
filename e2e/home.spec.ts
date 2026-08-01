@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
+import {
+  expectNoConsoleErrors,
+  setTheme,
+  BREAKPOINTS,
+  soloCapturaChromium,
+  capturaEstable,
+  ocultarHeaderSticky,
+} from "./helpers";
 
 /**
  * @smoke — home estructural (paso 09): las 8 secciones (SEC-01…08) renderizan
@@ -41,9 +48,20 @@ test("@smoke home muestra las 8 secciones con contenido real", async ({ page }) 
 });
 
 test("@smoke screenshots por sección en 3 breakpoints (dark)", async ({ page }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow(); // secciones × bp bajo 3 workers en paralelo (mismo motivo que otros screenshots)
   await page.goto("/", { waitUntil: "load" });
   await setTheme(page, "dark");
+  // reduced-motion (sticky) → todos los reveals de sección en su estado final
+  // aunque el scroll los dispare por IntersectionObserver a media captura.
+  await capturaEstable(page);
+  // El navbar sticky (backdrop-blur al scrollear + ícono del toggle) se solapa
+  // sobre el tope de cada sección y no es determinista; se captura aparte.
+  await ocultarHeaderSticky(page);
 
   const secciones = page.locator("main > section");
   const total = await secciones.count();

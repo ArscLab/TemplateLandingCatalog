@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
+import {
+  expectNoConsoleErrors,
+  setTheme,
+  BREAKPOINTS,
+  soloCapturaChromium,
+  capturaEstable,
+} from "./helpers";
 
 /**
  * @smoke — chrome del sitio (paso 08): navbar sticky, footer, toggle de tema
@@ -51,6 +57,11 @@ test("@smoke menú mobile abre y cierra por Esc y por overlay", async ({ page })
 });
 
 test("@smoke screenshots de navbar y footer en 3 breakpoints × 2 temas", async ({ page }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   for (const tema of ["dark", "light"] as const) {
     await page.goto("/", { waitUntil: "load" });
@@ -58,6 +69,9 @@ test("@smoke screenshots de navbar y footer en 3 breakpoints × 2 temas", async 
 
     for (const bp of BREAKPOINTS) {
       await page.setViewportSize({ width: bp.w, height: bp.h });
+      // Estado determinista: reduced-motion (entrada del navbar en su estado
+      // final) + settle para que el tema/ícono queden fijados tras hidratar.
+      await capturaEstable(page);
 
       const header = page.locator("header").first();
       await expect(header).toBeVisible();

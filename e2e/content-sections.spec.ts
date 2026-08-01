@@ -1,5 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
+import {
+  expectNoConsoleErrors,
+  setTheme,
+  BREAKPOINTS,
+  soloCapturaChromium,
+  capturaEstable,
+  ocultarHeaderSticky,
+} from "./helpers";
 
 /**
  * SEC-04 (Cómo funciona), SEC-05 (Diferenciales), SEC-06 (Testimonios),
@@ -139,6 +146,11 @@ test("@a11y FAQ accordion bajo reduced-motion expande sin animación de altura",
 });
 
 test("screenshots SEC-04/05/06/07 en 3 breakpoints × 2 temas", async ({ page }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   // Test pesado (6× reload + 24 screenshots con esperas de reveal): ~24s en
   // solitario. Con más suites de screenshots corriendo en paralelo (detalle,
   // catálogo, hero, featured) el server de dev se satura y roza el timeout de
@@ -149,25 +161,31 @@ test("screenshots SEC-04/05/06/07 en 3 breakpoints × 2 temas", async ({ page })
       await page.setViewportSize({ width: bp.w, height: bp.h });
       await page.goto("/", { waitUntil: "load" });
       await setTheme(page, tema);
+      // reduced-motion (sticky) → los reveals de SEC-04/05/06/07 quedan en su
+      // estado final aunque el scroll los dispare a media captura.
+      await capturaEstable(page);
+      // El navbar sticky (backdrop-blur al scrollear + ícono del toggle) se
+      // solapa sobre el tope de la sección y no es determinista; se captura aparte.
+      await ocultarHeaderSticky(page);
 
       const how = howItWorks(page);
       await how.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(700);
+      await capturaEstable(page);
       await how.screenshot({ path: `shots/how-it-works-${bp.name}-${tema}.png` });
 
       const diff = differentiators(page);
       await diff.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(700);
+      await capturaEstable(page);
       await diff.screenshot({ path: `shots/differentiators-${bp.name}-${tema}.png` });
 
       const testi = testimonialsSection(page);
       await testi.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(700);
+      await capturaEstable(page);
       await testi.screenshot({ path: `shots/testimonials-${bp.name}-${tema}.png` });
 
       const faq = faqSection(page);
       await faq.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(700);
+      await capturaEstable(page);
       await faq.screenshot({ path: `shots/faq-${bp.name}-${tema}.png` });
     }
   }

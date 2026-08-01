@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { setTheme, shot, BREAKPOINTS } from "./helpers";
+import { setTheme, shot, BREAKPOINTS, soloCapturaChromium } from "./helpers";
 
 /**
  * SEO/OG/JSON-LD/sitemap/robots/analítica — paso 018.
@@ -292,6 +292,11 @@ test.describe("@smoke eventos de conversión", () => {
 });
 
 test("@smoke screenshots de legales en 3 breakpoints × 2 temas", async ({ page }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow(); // mismo motivo que qa-gate: reload × bp × tema + capturas bajo 3 workers
   const RUTAS = [
     { nombre: "privacidad", path: "/privacidad" },
@@ -310,6 +315,11 @@ test("@smoke screenshots de legales en 3 breakpoints × 2 temas", async ({ page 
 });
 
 test("@smoke screenshots de 404 en 3 breakpoints × 2 temas", async ({ page }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow();
   // `notFound()` renderiza vía el HTTPAccessFallbackBoundary de Next: el
   // script anti-FOUC no corre ahí en el reconciliado client-side (límite

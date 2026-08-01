@@ -1,5 +1,26 @@
-import { expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+
+/**
+ * Guard para tests de CAPTURA visual (los que sólo existen para escribir en
+ * `shots/`): se corren únicamente en Chromium, el motor de la baseline. El
+ * cross-engine (paso 20/38) existe para verificar PARIDAD FUNCIONAL —foco,
+ * Intl, fallbacks de CSS (`:has`, backdrop-blur)— no para recapturar píxeles: la
+ * regresión visual se compara contra la baseline Chromium (`shots-baseline-*`),
+ * y recapturar páginas animadas pesadas (home/legales: Counter rAF + springs de
+ * Framer) bajo Firefox/WebKit + el Docker de producción sólo añade flake de
+ * contención (la nav de hidratación de Next se cruza con las asserts de
+ * actionability) SIN cobertura nueva: cada assert funcional de estos tests ya se
+ * verifica en los 3 motores vía los @smoke dedicados. Gatearlos aquí, además,
+ * deja `shots/` como una captura Chromium determinista (comparable 1:1 con la
+ * baseline). Llamar como primera línea del test de captura.
+ */
+export function soloCapturaChromium() {
+  test.skip(
+    test.info().project.name !== "chromium",
+    "captura visual: sólo Chromium (motor de baseline de shots/); la paridad funcional se cubre con los @smoke en los 3 motores",
+  );
+}
 
 /**
  * Breakpoints canónicos del LDD (mobile-first). El arnés toma un screenshot
@@ -68,13 +89,70 @@ export function expectNoConsoleErrors(page: Page) {
  * el script anti-FOUC (paso 02) aplique `data-theme` antes de pintar.
  */
 export async function setTheme(page: Page, tema: Theme) {
-  await page.evaluate((t) => {
-    document.documentElement.setAttribute("data-theme", t);
-    try {
-      window.localStorage.setItem("theme", t);
-    } catch {}
-  }, tema);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", tema);
+  // Bajo el Docker de producción, en Firefox `/` (y `/privacidad`) quedan con una
+  // navegación "en vuelo" para Playwright bastante después del `load` (streaming
+  // RSC + hidratación + animaciones). Un `expect(locator).toHaveAttribute` espera
+  // a que la navegación "termine" y esa espera nunca se resuelve → el assert
+  // caduca con `data-theme=""`. Evitamos por completo esa auto-espera de
+  // navegación: seteamos Y leemos el atributo DENTRO del mismo `page.evaluate`
+  // (que corre en el contexto actual sin esperar navegación) y asertamos sobre el
+  // string devuelto. Reintentamos como unidad por si un `evaluate` cae mientras
+  // el contexto se recrea. NO afloja nada: el estado final exigido sigue siendo
+  // data-theme===tema.
+  await expect(async () => {
+    const aplicado = await page.evaluate((t) => {
+      document.documentElement.setAttribute("data-theme", t);
+      try {
+        window.localStorage.setItem("theme", t);
+      } catch {}
+      return document.documentElement.getAttribute("data-theme");
+    }, tema);
+    expect(aplicado).toBe(tema);
+  }).toPass({ timeout: 10_000 });
+}
+
+/**
+ * Deja la página en un estado visual DETERMINISTA antes de capturar. Motivo: las
+ * capturas escriben `shots/` para la regresión visual (paso 038, comparadas 1:1
+ * con `shots-baseline-*` vía `scripts/compare-shots.mjs`), y bajo el Docker de
+ * producción los reveals/springs de Framer (ANM-01 opacidad, CTA flotante del
+ * detalle, entrada del navbar) tardan un rAF variable en asentarse: si el
+ * `screenshot` le gana a ese rAF —cosa que ocurre de forma NO determinista según
+ * la carga de la corrida— la sección queda a opacidad intermedia (se ve como un
+ * "wash" gris) y dispara un falso positivo de regresión. `fullPage` lo agrava:
+ * el scroll-stitch de Playwright vuelve a disparar los reveals por
+ * IntersectionObserver a medida que baja. Emular `reduced-motion` hace que Framer
+ * salte al ESTADO FINAL (opacidad 1, sin traslación) de inmediato —el MISMO
+ * estado en reposo que ya valida la batería `@a11y` de reduced-motion, así que NO
+ * cambia el diseño capturado, sólo lo estabiliza— y elimina por completo la
+ * carrera del rAF. Sumamos `document.fonts.ready` (evita reflow por webfont) y un
+ * breve asentamiento para la hidratación (el toggle de tema/ícono se fija tras
+ * hidratar). Idempotente: `emulateMedia` es sticky por página.
+ */
+export async function capturaEstable(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => (document as Document).fonts?.ready).catch(() => {});
+  await page.waitForTimeout(350);
+}
+
+/**
+ * Oculta el `<header>` sticky durante una captura de SECCIÓN (element
+ * screenshot). Al estar scrolleada la página, el header pinta
+ * `bg-background/80 backdrop-blur` (ver NavScroll `useScrolled`): el
+ * `backdrop-blur` muestrea el contenido que queda detrás y su resultado NO es
+ * determinista entre corridas (depende de sub-píxeles de scroll/composición), y
+ * el ícono sol/luna del `ThemeToggle` se sincroniza en un tick de hidratación
+ * variable. En una toma de sección el navbar flotante sólo se solapa por encima
+ * —no es el sujeto— y ya se captura aparte, determinista, en `shell.spec`
+ * (`navbar-*.png`, con la página en el tope y el header transparente). Ocultarlo
+ * con `visibility:hidden` (mantiene el layout, quita el pintado) deja la toma de
+ * sección reproducible sin tocar el diseño. El style se pierde en la próxima
+ * navegación; llamar tras `goto`+`setTheme`, una vez por carga.
+ */
+export async function ocultarHeaderSticky(page: Page) {
+  await page.addStyleTag({
+    content: "header{visibility:hidden!important}",
+  });
 }
 
 /**
@@ -89,6 +167,7 @@ export async function shot(
 ) {
   const dims = BREAKPOINTS.find((b) => b.name === bp);
   if (dims) await page.setViewportSize({ width: dims.w, height: dims.h });
+  await capturaEstable(page);
   await page.screenshot({
     path: `shots/${seccion}-${bp}-${tema}.png`,
     fullPage: true,

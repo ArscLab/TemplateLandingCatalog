@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectNoConsoleErrors, setTheme, BREAKPOINTS } from "./helpers";
+import {
+  expectNoConsoleErrors,
+  setTheme,
+  BREAKPOINTS,
+  soloCapturaChromium,
+  capturaEstable,
+} from "./helpers";
 
 /**
  * SEC-09 — Catálogo /vehiculos con FilterSidebar (CMP-15) por URL (paso 16).
@@ -129,6 +135,11 @@ test("@smoke drawer mobile: abre, filtra y actualiza la URL", async ({ page }) =
 test("screenshots del catálogo (default, filtrado, vacío) en 3 breakpoints × 2 temas", async ({
   page,
 }) => {
+  soloCapturaChromium();
+  // reduced-motion ANTES del primer goto: Counter (ANM-10) y Reveal leen
+  // useReducedMotion() al MONTAR, por lo que deben nacer en reduced-motion
+  // pintar su estado FINAL (no una frame intermedia del rAF) → captura determinista.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   test.slow(); // pesado (6× reload + capturas); margen de timeout bajo paralelismo
   for (const tema of ["dark", "light"] as const) {
     for (const bp of BREAKPOINTS) {
@@ -136,12 +147,12 @@ test("screenshots del catálogo (default, filtrado, vacío) en 3 breakpoints × 
 
       await page.goto("/vehiculos", { waitUntil: "load" });
       await setTheme(page, tema);
-      await page.waitForTimeout(400);
+      await capturaEstable(page);
       await page.screenshot({ path: `shots/catalogo-${bp.name}-${tema}.png`, fullPage: true });
 
       await page.goto("/vehiculos?marca=toyota&marca=honda", { waitUntil: "load" });
       await setTheme(page, tema);
-      await page.waitForTimeout(400);
+      await capturaEstable(page);
       await page.screenshot({
         path: `shots/catalogo-filtrado-${bp.name}-${tema}.png`,
         fullPage: true,
@@ -149,7 +160,7 @@ test("screenshots del catálogo (default, filtrado, vacío) en 3 breakpoints × 
 
       await page.goto("/vehiculos?marca=toyota&estado=vendido", { waitUntil: "load" });
       await setTheme(page, tema);
-      await page.waitForTimeout(400);
+      await capturaEstable(page);
       await page.screenshot({
         path: `shots/catalogo-vacio-${bp.name}-${tema}.png`,
         fullPage: true,
@@ -162,6 +173,6 @@ test("screenshots del catálogo (default, filtrado, vacío) en 3 breakpoints × 
   await page.goto("/vehiculos", { waitUntil: "load" });
   await page.getByRole("button", { name: "Filtros" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.waitForTimeout(400);
+  await capturaEstable(page);
   await page.screenshot({ path: `shots/catalogo-drawer-mobile.png`, fullPage: true });
 });

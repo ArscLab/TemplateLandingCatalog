@@ -18,6 +18,24 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 3. Estado del proyecto / sistemas implementados
 
+**Paso 038 completo — QA integral cross-engine contra el Docker de PRODUCCIÓN (DoD §10, punto por punto).**
+Verificación integral (sin features, sin UI nueva) de las suites F1+F2 en los 3 motores contra el `next start` DEL CONTENEDOR (`playwright.config.ts` `reuseExistingServer` → baseURL `localhost:3000` = Docker; NO `next dev`), + Lighthouse + regresión visual. **DoD §10 — 10/10 con evidencia:**
+
+| # | Ítem DoD | Evidencia |
+|---|----------|-----------|
+| 1 | docker up desde limpio migra+siembra+sirve | `down -v && up -d` desde estado limpio → postgres+app **healthy**; log entrypoint `Migrated: 20260801_150524_initial (174ms)` → `base vacía → sembrando`; `payload_migrations` = **1 fila** (`…_initial`, sin el `dev` que dejaba un push local); `/`·`/admin`·`/vehiculos/[slug]` → **200**; counts **12/8/4/3/3/5/4/3** + 1 admin (12 published) |
+| 2 | check:content verde | `check:content OK` (11 PENDING justificados: TXT compuestos/legales-fuera-de-sitio); FRM-01/02 salidos de PENDING (viven en `src/content/leads.ts`) |
+| 3 | admin roles admin/editor + export CSV | `scripts/verify-roles-csv.ts` **🟢 TODAS OK** (editor NO borra/crea-usuario/edita-perfil-ajeno; SÍ edita vehiculo/lead/su-perfil + lee para export; CSV escaping); `leads-admin.spec` CSV descarga con filas **verde en los 3 motores** |
+| 4 | leads persisten (honeypot/zod/redirect) + `data/leads.jsonl` retirado | `forms.spec` (contacto/tasación válidos escriben lead + honeypot silencioso + zod inline + redirect `/gracias`) **verde 3 motores**; `data/leads.jsonl` **no existe**; `leads`=2 tras la corrida (persisten) |
+| 5 | draft→published reflejado (solo published visible) | `cms.spec` login→editar hero→publicar→reflejar en `/`→revertir + 2 @smoke draft/published **verde**; `hero.headline` vuelto al original tras revertir |
+| 6 | validadores del orquestador | `check:tokens OK` (0 `NEXT_PUBLIC_` secretos, 0 `fetch('/api')`, 0 `dangerouslySetInnerHTML` sin sanitizar, 0 fonts CDN); getPayload Local API en 10 páginas RSC; mutación solo `src/lib/actions/leads.ts` (`use server`); lint 0 · typecheck 0 |
+| 7 | suites F1+F2 verdes en Chromium+Firefox+WebKit | `PW_ENGINE=all` (`workers:1`, `retries:1`) contra Docker: **291 passed · 0 failed · 22 skipped** (chromium 105 / firefox 94 / webkit 94; skips = capturas gateadas a Chromium + variantes reduced-motion). 2 flaky de contención (chromium menú-mobile, webkit motion `goto`) **pasan al reintento** (documentado en config) |
+| 8 | Lighthouse budgets, `/admin` EXCLUIDO | 3× cada ruta pública (mín): `/` Perf **93** A11y **100** CLS **0**; `/vehiculos` Perf **94** A11y **98** CLS **0**; `/vehiculos/[slug]` Perf **94** A11y **100** CLS **0** (BestPr/SEO 100, TBT ≤43ms). Perf≥90 · A11y≥98 · CLS 0 ✓. LCP 2.9–3.1s = **warning** (techo Lantern documentado, no error). `/admin` no está en `url[]` |
+| 9 | cero secretos `NEXT_PUBLIC_`; `.env.example` sin valores reales | `.env.example` = placeholders (`change-me-32-chars…`, `ChangeMe123!`); solo `NEXT_PUBLIC_*` = URLs públicas |
+| 10 | screenshots vs `shots/` sin regresión | `scripts/compare-shots.mjs` baseline↔re-captura (147 comunes): **✓ sin regresión** (máx 0.0068% < umbral 0.5%) |
+
+**Flake VISUAL resuelto en el arnés, no aflojando el umbral ni tocando UI aprobada.** Contra el Docker de prod la comparación pixel arrancó con **24 imágenes** al 70–99% de diferencia. Investigado (no asumido): NO era regresión de la migración sino **capturas atrapando estados NO asentados**. Tres causas y sus arreglos (todos en `e2e/`): (1) **Counter (ANM-10) y Reveal leen `useReducedMotion()` al MONTAR** → si el screenshot le gana al rAF, la sección queda a opacidad intermedia / el contador a media cuenta (baseline "22+/7%", actual "23+/8%"). Fix: `emulateMedia({reducedMotion:'reduce'})` **ANTES del primer `goto`** en cada test de captura → los componentes nacen en su estado FINAL (el mismo que valida la batería `@a11y` de reduced-motion; NO cambia el diseño). (2) **`fullPage` + reveals por IntersectionObserver**: el scroll-stitch los re-dispara; reduced-motion lo elimina. (3) **navbar sticky con `backdrop-blur`** (al scrollear) se solapa sobre el tope de las tomas de SECCIÓN y muestrea contenido detrás → no determinista; + el ícono sol/luna del `ThemeToggle` sincroniza en un tick de hidratación variable. Fix: `ocultarHeaderSticky` (`visibility:hidden` en `<header>`) en las tomas de sección (el navbar se captura aparte, determinista, en `shell.spec`). Helpers nuevos en `e2e/helpers.ts`: `capturaEstable` (reduced-motion + `fonts.ready` + settle) y `ocultarHeaderSticky`; `shot()` pasa por `capturaEstable`. Resultado: 147/147 < 0.007%, determinista corrida-a-corrida. `check-content.ts`: quitados de PENDING los TXT de formularios (ya en `src/content/leads.ts`).
+
 **Paso 037 completo — Docker y empaquetado: Dockerfile multi-stage non-root + compose + migraciones+seed al arranque.**
 `docker compose down -v && docker compose up -d` desde estado limpio: postgres + app **healthy**, `/` y `/admin` y `/vehiculos/[slug]` responden **200**, base **migrada** (1 registro en `payload_migrations`: `20260801_150524_initial`) y **sembrada** con los counts del contrato **12/8/4/3/3/5/4/3** (vehiculos/marcas/features/steps/testimonials/faq/rangosAnio/rangosPrecio) + 1 admin. Idempotencia verificada: `restart app` → migrate no-op, **seed omitido** (`ya sembrada (12 vehículos)`), counts sin cambios. Imagen corre **non-root** (`docker exec … whoami` = `nextjs`). `npm audit --omit=dev`: **0 críticas** (gate verde); 3 high + 6 moderate + 1 low **documentadas** (todas transitivas vía `next` → `postcss`/`sharp`; el fix exige `next@16.2.12`, fuera del rango fijado). lint 0 · typecheck 0.
 **Piezas:** `next.config.ts` +`output:'standalone'`. `payload.config.ts` `push: process.env.PAYLOAD_PUSH !== 'false'` (dev=push en caliente; prod Docker `PAYLOAD_PUSH=false` → esquema por migraciones). Migración inicial generada con `payload migrate:create` (41 tablas + enums; versionada en `src/migrations/`). `Dockerfile` 3 etapas (deps→build→runtime): el runtime copia el standalone (server.js) **y** `node_modules` completos + `src` para que el bootstrap corra `payload migrate` (CLI) y el seed (`tsx`); `USER nextjs`, `HEALTHCHECK` a `127.0.0.1:3000`. `docker-entrypoint.sh`: migrate → seed **solo si base vacía** (guard con `pg` que cuenta vehiculos) → `node server.js`. `docker-compose.yml`: postgres (pg_isready) + app (`depends_on: service_healthy`, `env_file .env`, `DATABASE_URI` **override a host `postgres`**, healthcheck a `/`). `.dockerignore`, `.env.example` final (DATABASE_URI, PAYLOAD_SECRET, PAYLOAD_ADMIN_EMAIL/PASSWORD, NEXT_PUBLIC_SERVER_URL, NEXT_PUBLIC_SITE_URL — **sin LEADS_FILE, sin secretos NEXT_PUBLIC_**). README con instalación Docker.
@@ -37,15 +55,6 @@ perfil; verificado). Los 10 globals usan `update: authenticated` (editor edita/p
 de globals). `leads` recibió `admin.listSearchableFields: [nombre, telefono, email, vehiculoInteres,
 marcaAuto, modeloAuto]` (los filtros formType/status/rango-createdAt salen del panel "Filtros" nativo →
 `?where[...]` en la URL).
-**Export CSV (leads) — se usaron LAS DOS vías, no la alternativa mínima sola:** (1) botón cliente
-`src/components/admin/ExportLeadsButton.tsx` registrado en `Leads.admin.components.beforeListTable`
-(`@/components/admin/ExportLeadsButton#ExportLeadsButton`), hoja `'use client'` con `Button` de
-`@payloadcms/ui` (NO Tailwind — el panel usa el sistema de Payload); (2) endpoint protegido DENTRO de
-`(payload)`: `Leads.endpoints[] GET /export-csv` → `/api/leads/export-csv`, que exige `req.user` (403 si no) y
-consulta `req.payload.find({collection:'leads', limit:0, pagination:false, sort:'-createdAt', ...(where?{where}:{})})`.
-El botón reenvía `window.location.search` (que trae el `where` de los filtros activos) al endpoint vía
-`<a download>`; la cookie httpOnly `payload-token` viaja sola en el GET same-origin. Columnas:
-`formType,nombre,telefono,email,mensaje,marcaAuto,modeloAuto,anioAuto,kmAuto,status,createdAt`.
 
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
@@ -53,6 +62,7 @@ El botón reenvía `window.location.search` (que trae el `where` de los filtros 
 
 (sincronizado por el orquestador — no editar a mano)
 
+- `.dockerignore`
 - `.env`
 - `.env.example`
 - `.gitignore`
@@ -170,14 +180,15 @@ El botón reenvía `window.location.search` (que trae el `where` de los filtros 
 - `ARQUITECTURA.md`
 - `CDD.md`
 - `CLAUDE.md`
+- `Dockerfile`
 - `LDD.md`
 - `README.md`
 - `REVISION.md`
 - `code-digest.md`
-- `data/leads.jsonl`
 - `data/strings.json`
 - `design-system/catalogoauto/MASTER.md`
 - `docker-compose.yml`
+- `docker-entrypoint.sh`
 - `e2e/a11y.spec.ts`
 - `e2e/catalog.spec.ts`
 - `e2e/cms.spec.ts`
@@ -211,15 +222,17 @@ El botón reenvía `window.location.search` (que trae el `where` de los filtros 
 - `prompts/005-assets-por-codigo-logo-atmosfera-ren.md`
 - `prompts/006-libreria-ui-base-canonicos-pricetag.md`
 - `prompts/007-arnes-de-verificacion-playwright-che.md`
-- `prompts/008-shell-navshell-mobilemenu-footershel.md`
-- `prompts/009-todas-las-secciones-de-home-version.md`
 - `… (inventario truncado)`
 
 ## Graphify
 
 (sincronizado por el orquestador — no editar a mano)
 
-- Último `graphify . --update --code-only` (paso 037): 885 nodos, 1001 aristas, 112 comunidades — 6 archivos de
+- Último `graphify . --update --code-only` (paso 038): 893 nodos, 1071 aristas, 110 comunidades — 11 archivos de
+  código re-extraídos (arnés E2E del QA integral: `e2e/helpers.ts` +`capturaEstable`/`ocultarHeaderSticky`,
+  y las 10 specs de captura con reduced-motion pre-`goto`: home/hero/featured/content-sections/detalle/catalog/
+  forms/shell/qa-gate/seo), 154 en caché.
+- `graphify . --update --code-only` (paso 037): 885 nodos, 1001 aristas, 112 comunidades — 6 archivos de
   código re-extraídos (`next.config.ts` +`output:'standalone'`, `src/payload.config.ts` +push condicional,
   `src/seed/index.ts`, `src/migrations/index.ts`, y la migración inicial), 158 en caché. (La migración
   `20260801_150524_initial.json` produjo 0 nodos — SQL crudo embebido, sin símbolos; se reintenta en el próximo scan.)
