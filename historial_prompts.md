@@ -44,3 +44,4 @@
 | 2026-07-29 09:11:20 | 012 | 012-server-actions-de-leads-payload-crea | sonnet | claude | 439.0 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=6 |
 | 2026-07-29 09:36:22 | 013 | 013-revalidacion-isr-on-demand-y-draft-p | sonnet | claude | 1498.2 | ✅ éxito | fase=cms; cap=ESTANDAR; archivos_modificados=24 |
 | 2026-07-29 09:44:49 | 014 | 014-admin-ux-roles-access-agrupacion-vis | opus | claude | 501.6 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=8 |
+| 2026-08-01 15:01:03 | 015 | 015-qa-gate-del-cms-e2e-cms-leads-admin | opus | claude | 1056.8 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=4 |
