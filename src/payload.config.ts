@@ -39,7 +39,10 @@ export default buildConfig({
   globals: [Site, Nav, Announcement, Hero, Legal, TrustBar, SectionHeadings, FormCopy, UiLabels, ErrorPages],
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URI },
-    push: true,
+    // Dev: `push:true` sincroniza el esquema en caliente para iterar rápido.
+    // Producción (Docker): `PAYLOAD_PUSH=false` → el esquema lo crean las migraciones
+    // versionadas de `src/migrations/` vía `payload migrate` en el bootstrap (§7 CDD).
+    push: process.env.PAYLOAD_PUSH !== 'false',
   }),
   secret: process.env.PAYLOAD_SECRET || '',
   sharp,

@@ -1,0 +1,34 @@
+# Contexto de build mínimo — deps/artefactos se regeneran dentro de la imagen.
+node_modules
+.next
+.git
+.gitignore
+
+# Reportes y artefactos de verificación (no van a producción)
+.lighthouseci
+playwright-report
+test-results
+shots
+e2e
+coverage
+
+# Datos de runtime de Fase 1 (leads jsonl) y salidas de herramientas
+data
+graphify-out
+.antigravity_done
+
+# Entorno local y secretos (nunca a la imagen — se inyectan por env_file/compose)
+.env
+.env*.local
+
+# Docs de trabajo y prompts (no afectan el build)
+*.md
+prompts
+prompts-cms
+design-system
+
+# TypeScript / editor
+*.tsbuildinfo
+.DS_Store
+.vscode
+.idea

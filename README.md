@@ -17,22 +17,44 @@ llegan en la Fase 2 (ver más abajo), con el shape de datos ya diseñado desde e
 
 ## Instalación
 
+### Docker (recomendado — clon limpio a producción)
+
+```bash
+cp .env.example .env          # completar PAYLOAD_SECRET y credenciales admin
+docker compose up -d postgres # 1) base disponible para el build
+docker compose build          # 2) build standalone (prerromea rutas ISR contra la DB)
+docker compose up -d          # 3) migra + siembra (idempotente) + sirve
+# sitio  → http://localhost:3000       admin → http://localhost:3000/admin
+```
+
+El servicio `app` es un build **multi-stage** de Next `output:'standalone'`, corre como
+usuario **non-root** (`nextjs`) y al primer arranque ejecuta `payload migrate` (esquema por
+migraciones versionadas de `src/migrations/`) y siembra solo si la base está vacía
+(idempotente — no revierte ediciones del panel en reinicios). Ver `docker-entrypoint.sh`.
+Reinstalación desde cero: `docker compose down -v && docker compose up -d`.
+
+### Local (dev, sin Docker)
+
 ```bash
 # 1. Dependencias (versiones fijadas en package-lock.json)
 npm install
 
 # 2. Variables de entorno
 cp .env.example .env
-#   NEXT_PUBLIC_SITE_URL  → URL pública del sitio (default http://localhost:3000)
-#   LEADS_FILE            → destino del JSONL de leads (default data/leads.jsonl)
-#   DATABASE_URI / PAYLOAD_SECRET quedan COMENTADAS (se activan en Fase 2)
+#   DATABASE_URI          → PostgreSQL (localhost:5432 en dev; ver docker-compose.yml)
+#   PAYLOAD_SECRET        → firma de tokens/cookies de Payload (≥ 32 chars)
+#   PAYLOAD_ADMIN_EMAIL / PAYLOAD_ADMIN_PASSWORD → admin sembrado
+#   NEXT_PUBLIC_SERVER_URL / NEXT_PUBLIC_SITE_URL → URL pública (no secreta)
 
-# 3. Fuentes
-#   Space Grotesk (self-hosted) ya vive en public/fonts/*.woff2 — no requiere descarga.
+# 3. Base + seed (requiere Postgres arriba: docker compose up -d postgres)
+npm run generate:types && npm run seed
 
 # 4. Desarrollo
 npm run dev            # http://localhost:3000
 ```
+
+> Persistencia de leads: desde la Fase 2 viven en Postgres (colección `leads`), no en
+> `data/leads.jsonl`. La variable `LEADS_FILE` fue retirada.
 
 ## Scripts
 

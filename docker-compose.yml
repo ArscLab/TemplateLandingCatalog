@@ -1,9 +1,10 @@
-# Fase 2 — CMS. Por ahora solo el servicio de base de datos.
-# El servicio `app` (Next standalone) se agrega en el paso de empaquetado (§7 CDD).
+# Fase 2 — CMS. Instalación desde clon limpio: `cp .env.example .env && docker compose up -d`.
+# Al primer arranque, `app` migra el esquema y siembra (idempotente); ver docker-entrypoint.sh.
 services:
   postgres:
     image: postgres:16-alpine
     environment:
+      # Alineados 1:1 con DATABASE_URI (usuario/clave/DB = vertice).
       POSTGRES_USER: vertice
       POSTGRES_PASSWORD: vertice
       POSTGRES_DB: vertice
@@ -12,10 +13,41 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vertice"]
+      test: ["CMD-SHELL", "pg_isready -U vertice -d vertice"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  app:
+    build:
+      context: .
+      # Next prerromdea (ISR) las rutas que leen Payload → el BUILD necesita un
+      # Postgres sembrado. Se levanta primero `postgres` (publica 5432 en el host)
+      # y el build lo alcanza vía host.docker.internal. El secreto es de build,
+      # desechable; el real se inyecta en runtime por env_file. Ver README §Docker.
+      args:
+        DATABASE_URI: postgres://vertice:vertice@host.docker.internal:5432/vertice
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # Dentro de la red de compose el host de la DB es el servicio `postgres`
+      # (no localhost). Sobrescribe DATABASE_URI del .env, que apunta a localhost
+      # para el desarrollo sin Docker.
+      DATABASE_URI: postgres://vertice:vertice@postgres:5432/vertice
+    ports:
+      - "3000:3000"
+    healthcheck:
+      # 127.0.0.1 (no localhost): dentro del contenedor localhost→::1 y el server
+      # standalone escucha en IPv4 → ::1 daría connection refused.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
 
 volumes:
   pgdata:
