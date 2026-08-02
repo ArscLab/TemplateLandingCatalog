@@ -11,12 +11,17 @@ skills. El orquestador verifica varias de esas reglas mecánicamente tras cada p
 
 ## 2. Fase actual
 
-- **Fase 2 — CMS (en curso):** integración de Payload CMS + PostgreSQL sobre el frontend YA APROBADO. El shape de datos de `src/content/` es el contrato: las colecciones lo replican 1:1 y los seeds provienen de sus valores. Prohibido rediseñar la UI aprobada.
-- ~~Fase 1 — Frontend (terminada y aprobada)~~: solo `(frontend)`, componentes, bloques y
-  `src/content/` tipado. NO instalar Payload, NO crear `(payload)` ni `src/collections/`
-  ni tocar bases de datos: eso ocurre en la Fase 2, tras la revisión humana.
+- ~~**Fase 2 — CMS (COMPLETA)**~~: Payload CMS + PostgreSQL integrados sobre el frontend aprobado. Las colecciones replican 1:1 el shape de `src/content/`, los seeds provienen de sus valores, el frontend lee por API local `getPayload` y los leads persisten en la base. **Producto terminado y empaquetado en Docker.**
+- ~~Fase 1 — Frontend (terminada y aprobada)~~: `(frontend)`, componentes, bloques y `src/content/` tipado.
 
 ## 3. Estado del proyecto / sistemas implementados
+
+**Paso 039 completo — Cierre del producto: README final + verificación de empaquetado. FASE 2 TERMINADA.**
+Cero features, cero cambios de UI/datos: solo documentación y verificación final. `README.md` reescrito para el producto de las dos fases: qué es (Vértice Automotores — catálogo con CMS), instalación desde clon limpio (Docker 3 pasos: `up -d postgres` → `build` → `up -d`; runtime migra+siembra sin pasos manuales, más el atajo de reprovisión `down -v && up -d`), guía del panel `/admin` en español (textos/globals, catálogo draft→Publicar, Home, leads+Exportar CSV, roles admin/editor, cambiar clave tras 1er login), estructura, tabla de scripts, tabla de envs + nota de seguridad (0 secretos `NEXT_PUBLIC_`), verificación (suites/Lighthouse/cross-engine), y notas honestas (ISR on-demand, **Media preventivo no conectado al render**, sugerencias fuera de alcance —LazyMotion, fotos reales— documentadas y NO implementadas).
+**Verificación final de empaquetado (este paso):** `docker compose down -v && docker compose up -d` desde limpio → postgres+app **healthy** sin pasos manuales; log entrypoint `Migrated: 20260801_150524_initial (284ms)` → `base vacía → sembrando` → `Ready`; `/`·`/admin`·`/vehiculos`·`/vehiculos/[slug]` → **200**; counts **12/8/4/3/3/5** (vehiculos/marcas/features/steps/testimonials/faq) + 1 user (admin) + `payload_migrations`=**1** + `leads`=0 (base fresca). **lint 0 · typecheck 0 · smoke 62/62 verde** contra el Docker.
+**Pendientes declarados (fuera de alcance, documentados en README):** (1) Media conectada a fotos reales de vehículos (hoy render procedural `VehicleRender`); (2) `LazyMotion` de Framer Motion para reducir el bundle. Ninguno afecta el DoD.
+
+---
 
 **Paso 038 completo — QA integral cross-engine contra el Docker de PRODUCCIÓN (DoD §10, punto por punto).**
 Verificación integral (sin features, sin UI nueva) de las suites F1+F2 en los 3 motores contra el `next start` DEL CONTENEDOR (`playwright.config.ts` `reuseExistingServer` → baseURL `localhost:3000` = Docker; NO `next dev`), + Lighthouse + regresión visual. **DoD §10 — 10/10 con evidencia:**
@@ -34,28 +39,6 @@ Verificación integral (sin features, sin UI nueva) de las suites F1+F2 en los 3
 | 9 | cero secretos `NEXT_PUBLIC_`; `.env.example` sin valores reales | `.env.example` = placeholders (`change-me-32-chars…`, `ChangeMe123!`); solo `NEXT_PUBLIC_*` = URLs públicas |
 | 10 | screenshots vs `shots/` sin regresión | `scripts/compare-shots.mjs` baseline↔re-captura (147 comunes): **✓ sin regresión** (máx 0.0068% < umbral 0.5%) |
 
-**Flake VISUAL resuelto en el arnés, no aflojando el umbral ni tocando UI aprobada.** Contra el Docker de prod la comparación pixel arrancó con **24 imágenes** al 70–99% de diferencia. Investigado (no asumido): NO era regresión de la migración sino **capturas atrapando estados NO asentados**. Tres causas y sus arreglos (todos en `e2e/`): (1) **Counter (ANM-10) y Reveal leen `useReducedMotion()` al MONTAR** → si el screenshot le gana al rAF, la sección queda a opacidad intermedia / el contador a media cuenta (baseline "22+/7%", actual "23+/8%"). Fix: `emulateMedia({reducedMotion:'reduce'})` **ANTES del primer `goto`** en cada test de captura → los componentes nacen en su estado FINAL (el mismo que valida la batería `@a11y` de reduced-motion; NO cambia el diseño). (2) **`fullPage` + reveals por IntersectionObserver**: el scroll-stitch los re-dispara; reduced-motion lo elimina. (3) **navbar sticky con `backdrop-blur`** (al scrollear) se solapa sobre el tope de las tomas de SECCIÓN y muestrea contenido detrás → no determinista; + el ícono sol/luna del `ThemeToggle` sincroniza en un tick de hidratación variable. Fix: `ocultarHeaderSticky` (`visibility:hidden` en `<header>`) en las tomas de sección (el navbar se captura aparte, determinista, en `shell.spec`). Helpers nuevos en `e2e/helpers.ts`: `capturaEstable` (reduced-motion + `fonts.ready` + settle) y `ocultarHeaderSticky`; `shot()` pasa por `capturaEstable`. Resultado: 147/147 < 0.007%, determinista corrida-a-corrida. `check-content.ts`: quitados de PENDING los TXT de formularios (ya en `src/content/leads.ts`).
-
-**Paso 037 completo — Docker y empaquetado: Dockerfile multi-stage non-root + compose + migraciones+seed al arranque.**
-`docker compose down -v && docker compose up -d` desde estado limpio: postgres + app **healthy**, `/` y `/admin` y `/vehiculos/[slug]` responden **200**, base **migrada** (1 registro en `payload_migrations`: `20260801_150524_initial`) y **sembrada** con los counts del contrato **12/8/4/3/3/5/4/3** (vehiculos/marcas/features/steps/testimonials/faq/rangosAnio/rangosPrecio) + 1 admin. Idempotencia verificada: `restart app` → migrate no-op, **seed omitido** (`ya sembrada (12 vehículos)`), counts sin cambios. Imagen corre **non-root** (`docker exec … whoami` = `nextjs`). `npm audit --omit=dev`: **0 críticas** (gate verde); 3 high + 6 moderate + 1 low **documentadas** (todas transitivas vía `next` → `postcss`/`sharp`; el fix exige `next@16.2.12`, fuera del rango fijado). lint 0 · typecheck 0.
-**Piezas:** `next.config.ts` +`output:'standalone'`. `payload.config.ts` `push: process.env.PAYLOAD_PUSH !== 'false'` (dev=push en caliente; prod Docker `PAYLOAD_PUSH=false` → esquema por migraciones). Migración inicial generada con `payload migrate:create` (41 tablas + enums; versionada en `src/migrations/`). `Dockerfile` 3 etapas (deps→build→runtime): el runtime copia el standalone (server.js) **y** `node_modules` completos + `src` para que el bootstrap corra `payload migrate` (CLI) y el seed (`tsx`); `USER nextjs`, `HEALTHCHECK` a `127.0.0.1:3000`. `docker-entrypoint.sh`: migrate → seed **solo si base vacía** (guard con `pg` que cuenta vehiculos) → `node server.js`. `docker-compose.yml`: postgres (pg_isready) + app (`depends_on: service_healthy`, `env_file .env`, `DATABASE_URI` **override a host `postgres`**, healthcheck a `/`). `.dockerignore`, `.env.example` final (DATABASE_URI, PAYLOAD_SECRET, PAYLOAD_ADMIN_EMAIL/PASSWORD, NEXT_PUBLIC_SERVER_URL, NEXT_PUBLIC_SITE_URL — **sin LEADS_FILE, sin secretos NEXT_PUBLIC_**). README con instalación Docker.
-**Dos hallazgos resueltos en producto, no aflojando asserts:** (1) **build ISR necesita DB+secret**: Next prerromea las rutas RSC que leen Payload → el `build` recibe `DATABASE_URI` (Postgres sembrado, alcanzado por `host.docker.internal` con `extra_hosts: host-gateway`) y un `PAYLOAD_SECRET` **de build desechable** (ARG, no el real; la etapa intermedia se descarta, el runtime recibe el secreto real por `env_file`) — cero cambios de render, sin secreto en la imagen final. (2) **healthcheck `localhost` fallaba**: dentro del contenedor `localhost`→`::1` (IPv6) pero el server standalone escucha en IPv4 `0.0.0.0` → `connection refused`; fijado a `127.0.0.1:3000` en Dockerfile y compose. (Base image `node:22-alpine` en vez de `20`: `20-alpine` no estaba local y la red a docker.io agotaba timeout; 22 satisface Node ≥20 de Next 16/Payload 3.)
-
-**Paso 036 completo — QA gate del CMS (Chromium): E2E CMS + leads-admin + draft/published, axe, validadores.**
-Toda la batería verde: `test:e2e:cms` 5/5 (`e2e/cms.spec.ts` login→editar hero en el panel→publicar→reflejar en `/`→revertir + 2 @smoke draft/published; `e2e/leads-admin.spec.ts` ContactForm→lead visible con status:nuevo + Exportar CSV descarga con filas), `test:a11y` 27/27, `check:content` OK (124/135, 11 PENDING justificados), `check:tokens` OK, `test:e2e:smoke` 62/62 (antes 60: los 2 @smoke de `cms.spec.ts` suman, no es regresión). Validadores: 0 `fetch('/api')` en RSC, `getPayload` Local API en todas las páginas RSC, mutación solo por Server Action (`src/lib/actions/leads.ts`), 0 secretos `NEXT_PUBLIC_`. lint 0 · typecheck 0.
-**Flake de contención resuelto en el producto, no en el test.** Bajo `next dev` con 2 workers, la 1ª navegación autenticada de un worker rebotaba a `/admin/login` mientras el otro worker compilaba rutas admin en frío (el snapshot del fallo mostraba el form de login). Dos arreglos: (1) `loginAdmin` (`e2e/helpers.ts`) ahora **confirma sesión positivamente** — tras salir de `/login` espera que `#field-email` quede en `count 0` y que la URL no sea `/admin/login`; si rebota, reintenta (elimina el "return espurio"); (2) `test:e2e:cms` corre con `--workers=1` (mismo criterio que el gate cross-engine del §config de `playwright.config.ts`: correr compilaciones admin en frío en paralelo contra un solo `next dev` satura → serial = determinista; ningún assert se aflojó). El 1er `toHaveValue(headlineOriginal)` de `cms.spec.ts` usa `timeout:20_000` (igual que leads-admin) por el 1er compile de la vista del global — el valor esperado NO cambia.
-**Drift de datos corregido (precondición "base sembrada").** El registro id 13 tenía slug `chevrolet-cruze-2025` (codigo `v-012`, marca_id NULL) en lugar del contrato `src/content/vehiculos.ts` → `chevrolet-cruze-2020`; rompía `e2e/seo.spec.ts` (sitemap exige todos los `SLUGS_TODOS`). El `upsert`-by-slug del seed NO reconciliaba (slug distinto → intentaba CREATE → choque UNIQUE en `codigo v-012`); `seed --fresh` dejaba vehiculos intactos (su delete no limpia la tabla de versiones). Fix: borrar el registro drifteado vía Local API + `npm run seed` normal → recrea `chevrolet-cruze-2020`. DB alineada: 12 vehiculos (12 published), 8 marcas (= contenido), FK marca válidas.
-
-**Paso 035 completo — Admin UX: roles/access, agrupación, vista de leads + export CSV.**
-La matriz §1.12, `admin.group` y `defaultColumns` YA venían aplicados de pasos previos (07–13); este paso
-cerró lo que faltaba. Se añadió el helper reutilizable `selfOrAdmin` en `src/collections/access.ts`
-(`req.user?.role==='admin' || req.user?.id===id`) y `Users.ts` pasó de funciones inline a los helpers
-centralizados (`read: authenticated`, `create/delete: admin`, `update: selfOrAdmin` → editor solo edita su
-perfil; verificado). Los 10 globals usan `update: authenticated` (editor edita/publica textos, no hay delete
-de globals). `leads` recibió `admin.listSearchableFields: [nombre, telefono, email, vehiculoInteres,
-marcaAuto, modeloAuto]` (los filtros formType/status/rango-createdAt salen del panel "Filtros" nativo →
-`?where[...]` en la URL).
-
 > (CLAUDE.md podado automáticamente por el orquestador para ahorrar tokens)
 
 ## Inventario Físico de Archivos
@@ -67,114 +50,42 @@ marcaAuto, modeloAuto]` (los filtros formType/status/rango-createdAt salen del p
 - `.env.example`
 - `.gitignore`
 - `.lighthouseci/assertion-results.json`
-- `.lighthouseci/lhr-1784923695705.html`
-- `.lighthouseci/lhr-1784923695705.json`
-- `.lighthouseci/lhr-1784923706443.html`
-- `.lighthouseci/lhr-1784923706443.json`
-- `.lighthouseci/lhr-1784923716832.html`
-- `.lighthouseci/lhr-1784923716832.json`
-- `.lighthouseci/lhr-1784923727220.html`
-- `.lighthouseci/lhr-1784923727220.json`
-- `.lighthouseci/lhr-1784923737532.html`
-- `.lighthouseci/lhr-1784923737532.json`
-- `.lighthouseci/lhr-1784923748021.html`
-- `.lighthouseci/lhr-1784923748021.json`
-- `.lighthouseci/lhr-1784923758435.html`
-- `.lighthouseci/lhr-1784923758435.json`
-- `.lighthouseci/lhr-1784923769522.html`
-- `.lighthouseci/lhr-1784923769522.json`
-- `.lighthouseci/lhr-1784923781075.html`
-- `.lighthouseci/lhr-1784923781075.json`
-- `.lighthouseci/localhost--2026_07_24_03_51_37.report.html`
-- `.lighthouseci/localhost--2026_07_24_03_51_37.report.json`
-- `.lighthouseci/localhost--2026_07_24_03_51_48.report.html`
-- `.lighthouseci/localhost--2026_07_24_03_51_48.report.json`
-- `.lighthouseci/localhost--2026_07_24_03_51_59.report.html`
-- `.lighthouseci/localhost--2026_07_24_03_51_59.report.json`
-- `.lighthouseci/localhost--2026_07_24_14_21_15.report.html`
-- `.lighthouseci/localhost--2026_07_24_14_21_15.report.json`
-- `.lighthouseci/localhost--2026_07_24_14_21_26.report.html`
-- `.lighthouseci/localhost--2026_07_24_14_21_26.report.json`
-- `.lighthouseci/localhost--2026_07_24_14_21_37.report.html`
-- `.lighthouseci/localhost--2026_07_24_14_21_37.report.json`
-- `.lighthouseci/localhost--2026_07_24_15_23_03.report.html`
-- `.lighthouseci/localhost--2026_07_24_15_23_03.report.json`
-- `.lighthouseci/localhost--2026_07_24_15_23_16.report.html`
-- `.lighthouseci/localhost--2026_07_24_15_23_16.report.json`
-- `.lighthouseci/localhost--2026_07_24_15_23_27.report.html`
-- `.lighthouseci/localhost--2026_07_24_15_23_27.report.json`
-- `.lighthouseci/localhost--2026_07_24_20_06_06.report.html`
-- `.lighthouseci/localhost--2026_07_24_20_06_06.report.json`
-- `.lighthouseci/localhost--2026_07_24_20_06_17.report.html`
-- `.lighthouseci/localhost--2026_07_24_20_06_17.report.json`
-- `.lighthouseci/localhost--2026_07_24_20_06_28.report.html`
-- `.lighthouseci/localhost--2026_07_24_20_06_28.report.json`
-- `.lighthouseci/localhost--2026_07_24_20_08_07.report.html`
-- `.lighthouseci/localhost--2026_07_24_20_08_07.report.json`
-- `.lighthouseci/localhost--2026_07_24_20_08_18.report.html`
-- `.lighthouseci/localhost--2026_07_24_20_08_18.report.json`
-- `.lighthouseci/localhost--2026_07_24_20_08_28.report.html`
-- `.lighthouseci/localhost--2026_07_24_20_08_28.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_09.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_09.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_19.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_19.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_30.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_03_52_30.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_14_21_47.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_14_21_47.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_14_21_58.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_14_21_58.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_14_22_08.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_14_22_08.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_37.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_37.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_48.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_48.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_58.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_15_23_58.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_38.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_38.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_48.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_48.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_59.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_06_59.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_39.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_39.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_49.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_49.report.json`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_59.report.html`
-- `.lighthouseci/localhost-vehiculos-2026_07_24_20_08_59.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_52_40.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_52_40.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_52_51.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_52_51.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_53_01.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_03_53_01.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_14_22_19.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_14_22_19.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_14_22_30.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_14_22_30.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_14_22_41.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_14_22_41.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_09.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_09.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_19.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_19.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_30.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_15_24_30.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_11.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_11.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_24.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_24.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_36.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_07_36.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_10.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_10.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_21.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_21.report.json`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_32.report.html`
-- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_07_24_20_09_32.report.json`
+- `.lighthouseci/lhr-1785621555973.html`
+- `.lighthouseci/lhr-1785621555973.json`
+- `.lighthouseci/lhr-1785621567295.html`
+- `.lighthouseci/lhr-1785621567295.json`
+- `.lighthouseci/lhr-1785621578067.html`
+- `.lighthouseci/lhr-1785621578067.json`
+- `.lighthouseci/lhr-1785621588965.html`
+- `.lighthouseci/lhr-1785621588965.json`
+- `.lighthouseci/lhr-1785621599617.html`
+- `.lighthouseci/lhr-1785621599617.json`
+- `.lighthouseci/lhr-1785621610441.html`
+- `.lighthouseci/lhr-1785621610441.json`
+- `.lighthouseci/lhr-1785621621033.html`
+- `.lighthouseci/lhr-1785621621033.json`
+- `.lighthouseci/lhr-1785621631568.html`
+- `.lighthouseci/lhr-1785621631568.json`
+- `.lighthouseci/lhr-1785621642067.html`
+- `.lighthouseci/lhr-1785621642067.json`
+- `.lighthouseci/localhost--2026_08_01_21_59_07.report.html`
+- `.lighthouseci/localhost--2026_08_01_21_59_07.report.json`
+- `.lighthouseci/localhost--2026_08_01_21_59_18.report.html`
+- `.lighthouseci/localhost--2026_08_01_21_59_18.report.json`
+- `.lighthouseci/localhost--2026_08_01_21_59_29.report.html`
+- `.lighthouseci/localhost--2026_08_01_21_59_29.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_08_01_21_59_40.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_08_01_21_59_40.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_08_01_21_59_51.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_08_01_21_59_51.report.json`
+- `.lighthouseci/localhost-vehiculos-2026_08_01_22_00_02.report.html`
+- `.lighthouseci/localhost-vehiculos-2026_08_01_22_00_02.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_08_01_22_00_12.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_08_01_22_00_12.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_08_01_22_00_23.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_08_01_22_00_23.report.json`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_08_01_22_00_33.report.html`
+- `.lighthouseci/localhost-vehiculos_toyota_corolla_2021-2026_08_01_22_00_33.report.json`
 - `.lighthouseci/manifest.json`
 - `.mcp.json`
 - `ARQUITECTURA.md`
@@ -222,13 +133,87 @@ marcaAuto, modeloAuto]` (los filtros formType/status/rango-createdAt salen del p
 - `prompts/005-assets-por-codigo-logo-atmosfera-ren.md`
 - `prompts/006-libreria-ui-base-canonicos-pricetag.md`
 - `prompts/007-arnes-de-verificacion-playwright-che.md`
+- `prompts/008-shell-navshell-mobilemenu-footershel.md`
+- `prompts/009-todas-las-secciones-de-home-version.md`
+- `prompts/010-rutas-de-catalogo-y-detalle-version.md`
+- `prompts/011-qa-gate-del-esqueleto-navegable.md`
+- `prompts/012-hero-quicksearch-skin-final-sec-01.md`
+- `prompts/013-catalogo-destacado-vehiclecard-barra.md`
+- `prompts/014-como-funciona-diferenciales-testimon.md`
+- `prompts/015-formularios-end-to-end-pagina-de-gra.md`
+- `prompts/016-catalogo-vehiculos-filtersidebar-por.md`
+- `prompts/017-detalle-del-vehiculo-gallery-speclis.md`
+- `prompts/018-seo-og-por-codigo-json-ld-sitemap-ro.md`
+- `prompts/019-qa-gate-del-producto-animaciones-acc.md`
+- `prompts/020-qa-integral-contra-el-ldd-cross-engi.md`
+- `prompts/021-build-de-produccion-cierre-de-fase-1.md`
+- `prompts-cms/001-instalacion-e-integracion-base-de-pa.md`
+- `prompts-cms/002-colecciones-de-catalogo-vehiculos-ma.md`
+- `prompts-cms/003-colecciones-de-home-leads.md`
+- `prompts-cms/004-globals-de-contenido-grupo-1-site-na.md`
+- `prompts-cms/005-globals-de-copy-grupo-2-sectionheadi.md`
+- `prompts-cms/006-seeds-1-1-idempotentes-desde-src-con.md`
+- `prompts-cms/007-migracion-grupo-a-layout-globals-de.md`
+- `prompts-cms/008-migracion-grupo-b-listados-de-home-f.md`
+- `prompts-cms/009-migracion-grupo-c-contactcta-contact.md`
+- `prompts-cms/010-migracion-grupo-d-catalogo-vehiculos.md`
+- `prompts-cms/011-migracion-grupo-e-legales-not-found.md`
+- `prompts-cms/012-server-actions-de-leads-payload-crea.md`
+- `prompts-cms/013-revalidacion-isr-on-demand-y-draft-p.md`
+- `prompts-cms/014-admin-ux-roles-access-agrupacion-vis.md`
+- `prompts-cms/015-qa-gate-del-cms-e2e-cms-leads-admin.md`
+- `prompts-cms/016-docker-y-empaquetado-dockerfile-mult.md`
+- `prompts-cms/017-qa-integral-cross-engine-contra-dock.md`
+- `prompts-cms/018-cierre-del-producto-readme-final-ins.md`
+- `prompts-cms-raw.md`
+- `prompts-raw.md`
+- `public/fonts/OFL.txt`
+- `public/fonts/space-grotesk-latin-ext-wght-normal.woff2`
+- `public/fonts/space-grotesk-latin-wght-normal.woff2`
+- `run-local.sh`
+- `scripts/check-content.ts`
+- `scripts/check-tokens.sh`
+- `scripts/compare-shots.mjs`
+- `scripts/verify-roles-csv.ts`
+- `src/app/(frontend)/error.tsx`
+- `src/app/(frontend)/globals.css`
+- `src/app/(frontend)/icon.svg`
+- `src/app/(frontend)/layout.tsx`
+- `src/app/(frontend)/not-found.tsx`
+- `src/app/(frontend)/opengraph-image.tsx`
+- `src/app/(frontend)/page.tsx`
+- `src/app/(frontend)/sitemap.ts`
+- `src/app/(frontend)/tokens.css`
+- `src/app/(payload)/layout.tsx`
+- `src/app/robots.ts`
+- `src/collections/Faq.ts`
+- `src/collections/Features.ts`
+- `src/collections/Leads.ts`
+- `src/collections/Marcas.ts`
+- `src/collections/Media.ts`
+- `src/collections/SearchRangosAnio.ts`
+- `src/collections/SearchRangosPrecio.ts`
+- `src/collections/Steps.ts`
+- `src/collections/Testimonials.ts`
+- `src/collections/Users.ts`
+- `src/collections/Vehiculos.ts`
+- `src/collections/access.ts`
+- `src/collections/globals/Announcement.ts`
+- `src/collections/globals/ErrorPages.ts`
+- `src/collections/globals/FormCopy.ts`
+- `src/collections/globals/Hero.ts`
+- `src/collections/globals/Legal.ts`
+- `src/collections/globals/Nav.ts`
+- `src/collections/globals/SectionHeadings.ts`
 - `… (inventario truncado)`
 
 ## Graphify
 
 (sincronizado por el orquestador — no editar a mano)
 
-- Último `graphify . --update --code-only` (paso 038): 893 nodos, 1071 aristas, 110 comunidades — 11 archivos de
+- Último `graphify . --update --code-only` (paso 039): 893 nodos, 1071 aristas, 110 comunidades — 0 archivos de
+  código re-extraídos (paso de cierre: solo docs `README.md`/`CLAUDE.md`, sin cambios de código), 165 en caché.
+- `graphify . --update --code-only` (paso 038): 893 nodos, 1071 aristas, 110 comunidades — 11 archivos de
   código re-extraídos (arnés E2E del QA integral: `e2e/helpers.ts` +`capturaEstable`/`ocultarHeaderSticky`,
   y las 10 specs de captura con reduced-motion pre-`goto`: home/hero/featured/content-sections/detalle/catalog/
   forms/shell/qa-gate/seo), 154 en caché.
