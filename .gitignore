@@ -25,3 +25,16 @@ shots/*.png
 # Python bytecode de las skills
 __pycache__/
 *.pyc
+
+# Archivos de la IA y temporales
+TOKENGIT.TXT
+prompts/
+prompts-cms/
+*-raw.md
+historial_prompts.md
+validation-report.md
+idea.md
+code-digest.md
+.agents/
+.claude/
+.mcp.json
