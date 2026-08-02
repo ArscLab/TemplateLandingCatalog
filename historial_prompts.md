@@ -47,3 +47,4 @@
 | 2026-08-01 15:01:03 | 015 | 015-qa-gate-del-cms-e2e-cms-leads-admin | opus | claude | 1056.8 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=4 |
 | 2026-08-01 15:35:52 | 016 | 016-docker-y-empaquetado-dockerfile-mult | opus | claude | 2084.1 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=12 |
 | 2026-08-01 22:06:06 | 017 | 017-qa-integral-cross-engine-contra-dock | opus | claude | 2906.2 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=307 |
+| 2026-08-02 02:15:25 | 018 | 018-cierre-del-producto-readme-final-ins | opus | claude | 320.5 | ✅ éxito | fase=cms; cap=ALTO; archivos_modificados=1 |
